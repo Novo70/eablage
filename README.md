@@ -4,13 +4,14 @@ eAblage klassifiziert, archiviert und recherchiert PDF-Dokumente im Browser. Dok
 
 Apache/PHP und FastAPI laufen in getrennten Containern und nutzen dieselbe MariaDB. Datenbank und PDF-Archiv sind der maßgebliche Bestand; JSON-Begleitdateien machen die Metadaten unabhängig lesbar.
 
-Diese Dokumentation beschreibt eAblage in der Version 4.8.0.
+Diese Dokumentation beschreibt eAblage in der Version 4.9.0.
 
 ## Funktionen
 
 - PDF-Eingang mit Einzelupload und Drag & Drop; lokale OCR, Datumserkennung, AutoKat und Textvergleich.
 - Optionale lokale KI über Ollama mit manuellen und im Hintergrund vorbereiteten Vorschlägen.
 - Mehrere Nummern pro Dokument mit Nummernarten, AutoKat-Ankern und Schreibvariantensuche.
+- Fotoimport über Inbox-Ordner, Dateiauswahl und Drag & Drop: JPEG, PNG, WebP und TIFF als PDF, bei Bedarf mit Verkleinerung.
 - Automatische Vorbereitung der Inbox im Hintergrund; manuelles Klassifizieren und Prüfen vor der Archivierung.
 - Archivierung mit JSON Schema 4, Originaldateiname und SHA-256-Referenz; Recherche und Metadatenbearbeitung.
 - Gezielte Suche nach Partner, Betreff und Nummer sowie gemeinsame Bearbeitung ausgewählter Treffer mit Änderungsvorschau.

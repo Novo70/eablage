@@ -150,6 +150,9 @@ def build_metadata(document):
         seen.add(kind)
         result['numbers'].append({'kind_id': kind, 'label': _text(n.get('label'), 'Nummernart'),
                                   'value': value, 'position': _integer(n.get('position', len(seen)*10), 'Nummernsortierung', 0)})
+    note = _text(document.get('Notiz'), 'Notiz')
+    if note:
+        result['note'] = note
     return result
 
 
@@ -201,6 +204,7 @@ def parse_metadata(raw):
             source[source_field] = value[target]
         if version >= 4:
             source['numbers'] = value['numbers']
+            source['Notiz'] = value.get('note')
         normalized = build_metadata(source)
         if version < 4:
             normalized.pop('numbers')

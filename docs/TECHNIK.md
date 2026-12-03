@@ -23,7 +23,7 @@ Die Datenbank ist maßgeblich für JSON-Reparatur und Exportdarstellung. Begleit
 
 `compose.yaml` erstellt ein projektspezifisches App-Netz und nutzt das externe Netzwerk `database` für eine separate MariaDB. Der Backendalias `backend` gehört zum jeweiligen App-Netz. `compose.fresh.yaml` besitzt zusätzlich eine eigene MariaDB mit eigenem Volume und projektspezifischem Datenbanknetz; die Datei setzt derzeit `mariadb:11.4` ein.
 
-PHP erhält den Datenmount lesend/schreibend. Das Backend erhält die Datenwurzel lesend und nur den Metadatenordner zusätzlich schreibend. Der Worker erhält ausschließlich die Datenwurzel lesend. Die reguläre lokale Konfiguration beziehungsweise `konfiguration_docker.php` wird einzeln schreibgeschützt eingebunden. Pfade und Rechte: [Konfiguration](KONFIGURATION.md).
+PHP erhält den Datenmount lesend/schreibend. Das Backend erhält die Datenwurzel lesend und nur den Metadatenordner zusätzlich schreibend. Der Worker erhält die Datenwurzel lesend und die Inbox zusätzlich schreibend. Die reguläre lokale Konfiguration beziehungsweise `konfiguration_docker.php` wird einzeln schreibgeschützt eingebunden. Pfade und Rechte: [Konfiguration](KONFIGURATION.md).
 
 ## API-Endpunkte
 
@@ -31,7 +31,7 @@ Die Schnittstellen werden intern von PHP verwendet. Für Wartungs- und Stammdate
 
 Schreibende Webformulare senden den sitzungsgebundenen `aktion_token`. `web/csrf.php` erzeugt und prüft ihn vor Änderungen, auch bei paketweisen Wartungsanfragen. Der Token schützt gegen gefälschte browserseitige Anfragen, ersetzt aber weder eine Zugangssicherung noch die Trennung des internen Backends vom öffentlichen Netz. Nach einem Versionswechsel geöffnete alte Formulare neu laden.
 
-Das Webimage aktiviert `mod_headers` und setzt über `apache-security.conf` auch für Fehlerantworten `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` und `X-Frame-Options: SAMEORIGIN`. Die eingebettete PDF-Vorschau wird von derselben Herkunft geladen. Eine eigene Content-Security-Policy ist noch nicht eingerichtet. Reverse-Proxys sollen diese Header erhalten und keine widersprüchlichen doppelten Werte ergänzen. Bei Änderungen an dieser Apache-Konfiguration das Webimage neu bauen.
+Das Webimage aktiviert `mod_headers` und setzt über `apache-security.conf` auch für Fehlerantworten `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` und `X-Frame-Options: SAMEORIGIN`. Die eingebettete PDF-Vorschau wird von derselben Herkunft geladen. Der Android-Teilen-Dialog begrenzt Formulare auf die eigene Herkunft und verhindert das Einbetten. Eine anwendungsweite Content-Security-Policy steht noch aus. Reverse-Proxys sollen diese Header erhalten und keine widersprüchlichen doppelten Werte ergänzen. Bei Änderungen an dieser Apache-Konfiguration das Webimage neu bauen.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
@@ -43,15 +43,13 @@ Das Webimage aktiviert `mod_headers` und setzt über `apache-security.conf` auch
 | `POST /documents/text` | PDF aus Inbox oder Archiv auslesen; `ocr_requested=true` erkennt alle Seiten ausdrücklich neu |
 | `POST /analyze/classify` | Gemeinsame Reihenfolge AutoKat und Textvergleich |
 | `GET /health` | Status, Dienstname und Backendversion |
-| `POST /analyze/date` | Allgemeine oder verankerte Datumserkennung |
 | `POST /analyze/autokat` | Aktive Regeln auswerten, Werte und Herkunft liefern |
-| `POST /analyze/textcompare` | Vergleichsvorlage suchen, optional eigene DokID ausschließen |
 | `GET /export/document/{dok_id}` | Einzelexportname aus Profil 2 |
 | `GET /export/plan` | Vollständiger Gesamtexport-/Explorerplan aus Profil 1 |
 | `POST /metadata/prepare` | JSON aus vollständigem Dokumentstand validieren und vorbereiten |
 | `POST /archive/audit` | Bestand prüfen |
 | `POST /archive/repair` | Ausgewählte JSON-Dateien aus DB reparieren, höchstens 100 je Aufruf |
-| `POST /master-data/{kind}` | Kategorien oder Dokumententypen lesen/ändern; optionale `explanation` bis 1000 Zeichen gemeinsam mit der Bezeichnung speichern |
+| `POST /master-data/{kind}` | Kategorien, Dokumententypen oder Nummernarten (`number_types`) lesen/ändern; optionale `explanation` bis 1000 Zeichen gemeinsam mit der Bezeichnung speichern |
 
 Bei `POST /inbox/process` erzwingt `ocr_requested=true` eine neue Verarbeitung einschließlich OCR aller Seiten, auch ohne `retry=true` und bei einem bereits vorbereiteten oder fehlgeschlagenen Ergebnis. Neue Klassifikationsvorschläge ersetzen das bisherige Auftragsergebnis. Ohne OCR-Anforderung bleibt die Verwendung fertiger Ergebnisse unverändert. Dateisperren gelten weiterhin; bei laufender Verarbeitung wird keine parallele OCR gestartet. Bereits archivierte Aufträge werden nicht erneut geöffnet. Details zur Bedienung: [OCR](OCR.md).
 
@@ -86,6 +84,8 @@ Dateisystem und MariaDB besitzen keine gemeinsame atomare Transaktion. Abbrüche
 | --- | --- |
 | `web/eingang.php`, `upload_dropzone.js` | Eingang, Einzelupload und Drag & Drop |
 | `web/verarbeiten.php`, `classification_draft.js` | Analyseansicht, temporäre Rücksprungdaten |
+| `web/teilen.php` | Android-Teilen und Bestätigung vor der Übernahme in die Inbox |
+| `backend/app/services/inbox_photos.py`, `photo_pdf.py` | Bilder im Eingang erkennen, konvertieren und als PDF bereitstellen |
 | `web/speichern.php` | Archivierung und Statistik |
 | `web/dokumente.php`, `bearbeiten.php` | Suche und Dokumentbearbeitung |
 | `web/autokat_regeln.php`, `autokat_regel_bearbeiten.php` | Regelübersicht, Test und Bearbeitung |

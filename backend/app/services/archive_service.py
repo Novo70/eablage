@@ -135,6 +135,8 @@ def _meta_status(document, raw):
         return 'meta_invalid', ['JSON-Format oder UTF-8-Kodierung ungültig']
     changed = [key for key in expected if key != 'schema_version'
                and actual.get(key, [] if key == 'numbers' else None) != expected[key]]
+    if 'note' in actual and 'note' not in expected:
+        changed.append('note')
     return ('meta_different', changed) if changed else ('ok', [])
 
 

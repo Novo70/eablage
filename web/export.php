@@ -22,9 +22,9 @@ if ($downloadName === '' || strtolower(pathinfo($downloadName, PATHINFO_EXTENSIO
 }
 
 // Der Webserver greift lokal auf das Archiv zu. Python kennt den NAS-Pfad bewusst nicht.
-$sourceName = eablage_archiv_pdf_dateiname($dokId);
-$sourcePath = rtrim(PFAD_ARCHIV, '/\\') . DIRECTORY_SEPARATOR . $sourceName;
-if (!is_file($sourcePath)) {
+$sourcePath = eablage_archiv_pdf_pfad(PFAD_ARCHIV, $dokId);
+$stream = $sourcePath !== null ? @fopen($sourcePath, 'rb') : false;
+if ($stream === false) {
     http_response_code(404);
     die('Die archivierte PDF-Datei wurde nicht gefunden.');
 }
@@ -35,7 +35,9 @@ $downloadNameAscii = preg_replace('/[^A-Za-z0-9._-]+/', '_', $downloadName) ?: (
 
 header('Content-Type: application/pdf');
 header('Content-Disposition: attachment; filename="' . $downloadNameAscii . '"; filename*=UTF-8\'\'' . rawurlencode($downloadName));
-header('Content-Length: ' . filesize($sourcePath));
+$stat = fstat($stream);
+if ($stat !== false) header('Content-Length: ' . $stat['size']);
 header('X-Content-Type-Options: nosniff');
-readfile($sourcePath);
+fpassthru($stream);
+fclose($stream);
 exit;

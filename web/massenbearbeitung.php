@@ -14,7 +14,7 @@ $operations = [];
 $labels = eablage_massen_felder();
 $categories = eablage_lade_kategorien($db_config, true);
 $types = eablage_lade_dokumenttypen($db_config, true);
-$kinds = $db_config->query('SELECT id,Bezeichnung FROM nummernart ORDER BY Sortierung,Bezeichnung,id')->fetchAll(PDO::FETCH_KEY_PAIR);
+$kinds = $db_config->query('SELECT id,Bezeichnung FROM nummernart ORDER BY Bezeichnung,id')->fetchAll(PDO::FETCH_KEY_PAIR);
 $options = ['kategorie_id'=>$categories, 'kategorie2_id'=>$categories, 'doktyp_id'=>$types, 'numbers'=>$kinds];
 $displayOptions = array_replace($options, ['kategorie_id'=>eablage_lade_kategorien($db_config), 'kategorie2_id'=>eablage_lade_kategorien($db_config), 'doktyp_id'=>eablage_lade_dokumenttypen($db_config)]);
 function shown($value, string $field, array $options): string {

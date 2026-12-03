@@ -12,7 +12,9 @@ function eablage_archiv_pdf_pfad(string $archiveRoot, int $dokId): ?string
     $name = eablage_archiv_pdf_dateiname($dokId);
     $root = realpath($archiveRoot);
     if ($root === false || !is_dir($root)) return null;
-    $path = realpath($root . DIRECTORY_SEPARATOR . $name);
+    $candidate = $root . DIRECTORY_SEPARATOR . $name;
+    if (is_link($candidate)) return null;
+    $path = realpath($candidate);
     if ($path === false || dirname($path) !== $root || !is_file($path) || !is_readable($path)) return null;
     return $path;
 }

@@ -49,12 +49,15 @@ def extract(raw, mode='layout', ocr_requested=False):
                     if text.strip():
                         text = re.sub(r' {2,}', ' ', text.translate(str.maketrans('', '', '#«^[]{}_´`°><|'))).replace(' ~', '~')
                         return dict(ok=True, text=text, mode=mode, used_mode=current, error='')
+            info = run(['/usr/bin/pdfinfo', pdf], folder, deadline)
+            photo = re.search(r'^Subject:\s+eAblage Fotoimport; skaliert=([01]); JPEG-Neukodierung=([01])\s*$', info, re.M)
+            if photo:
+                result['fotoimport'] = {'Skaliert': photo[1] == '1', 'JPEG-Neukodierung': photo[2] == '1'}
             if not enabled:
                 raise ValueError('Es konnte kein Dokumenttext extrahiert werden; OCR ist deaktiviert.')
             languages = os.getenv('EABLAGE_OCR_LANGUAGES', 'deu+eng')
             if not re.fullmatch(r'[a-z]{3}(?:\+[a-z]{3})*', languages):
                 raise ValueError('Ungültige OCR-Sprachkonfiguration.')
-            info = run(['/usr/bin/pdfinfo', pdf], folder, deadline)
             pages = re.search(r'^Pages:\s+(\d+)', info, re.M)
             if not pages or not 1 <= int(pages[1]) <= 20:
                 raise ValueError('OCR unterstützt in einem Durchlauf höchstens 20 Seiten.')
@@ -75,7 +78,8 @@ def extract(raw, mode='layout', ocr_requested=False):
             text = '\n\n'.join(texts)
             if not text.strip():
                 raise ValueError('OCR hat keinen Text erkannt. Scanqualität und Ausrichtung prüfen.')
-            return dict(ok=True, text=text, mode='ocr', used_mode='ocr', error='', ocr_pages=ocr_pages)
+            result.update(ok=True, text=text, mode='ocr', used_mode='ocr', ocr_pages=ocr_pages)
+            return result
     except (OSError, ValueError) as exc:
         result['error'] = str(exc)
         return result

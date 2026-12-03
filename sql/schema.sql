@@ -1,9 +1,8 @@
 -- e_ablage database schema
--- Target: eAblage 4.8.0 (gemeinsame Web-/Backend-/Worker-Version)
+-- Target: eAblage 4.9.0 (gemeinsame Web-/Backend-/Worker-Version)
 -- MariaDB
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
 SET time_zone = "+00:00";
 SET NAMES utf8mb4;
 
@@ -62,7 +61,8 @@ CREATE TABLE `dokumente` (
   `doktyp_id` varchar(15) DEFAULT NULL,
   `Partner` varchar(255) DEFAULT NULL,
   `Betreff` varchar(255) DEFAULT NULL,
-  `Nummer` varchar(50) DEFAULT NULL,
+  `Notiz` mediumtext DEFAULT NULL,
+  `Nummer` varchar(255) DEFAULT NULL,
   `Tags` varchar(255) DEFAULT NULL,
   `Doktext` mediumtext DEFAULT NULL,
   `Aufbewahrungsdauer` int(11) DEFAULT NULL,
@@ -90,7 +90,6 @@ CREATE TABLE `parameter` (
   PRIMARY KEY (`param_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-COMMIT;
 
 
 -- Durable, reproducible inbox proposals. No archive IDs are reserved here.
@@ -100,6 +99,8 @@ CREATE TABLE IF NOT EXISTS verarbeitungsauftraege (
     dateiname VARCHAR(255) NOT NULL,
     sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'wartend',
+    originalbild VARCHAR(255) NULL,
+    bild_pdf_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
     ergebnis LONGTEXT NULL,
     fehler TEXT NULL,
     versuche INT UNSIGNED NOT NULL DEFAULT 0,
@@ -151,18 +152,6 @@ CREATE TABLE IF NOT EXISTS `ereignisprotokoll` (
 -- Bewusst kein löschender Fremdschlüssel: Historie bleibt nach endgültigem Löschen erhalten.
 
 
--- Nummernverwaltung: gemeinsamer Initialisierungs- und Migrationsabschnitt.
--- Bei der leeren Neuinstallation entstehen hier Tabellen, die Art Allgemein und
--- die Migrationsmarkierung; die Datenübernahmen finden keine Bestandszeilen vor.
--- Der folgende Sicherungs-/Stopphinweis gilt bei separater Ausführung des Updates
--- auf einem bestehenden Bestand (sql/update_document_numbers.sql).
--- Vorher vollständige Datenbanksicherung erstellen; Web/Worker während Migration stoppen.
--- Wiederholbar. Altspalten bleiben ausschließlich für die Übergangskompatibilität erhalten.
-SET NAMES utf8mb4;
--- Ältere Bestände besitzen teilweise nur den Primärschlüssel auf ID.
--- Der Fremdschlüssel benötigt einen Index auf DokID. Die fachliche DokID ist eindeutig.
--- Bei doppelten DokIDs bricht dieser Schritt ab: keine automatische Datenbereinigung.
-ALTER TABLE dokumente ADD UNIQUE INDEX IF NOT EXISTS uq_dokumente_dokid (DokID);
 CREATE TABLE IF NOT EXISTS nummernart (
  id VARCHAR(20) NOT NULL PRIMARY KEY,
  Bezeichnung VARCHAR(255) NOT NULL,
@@ -199,22 +188,8 @@ CREATE TABLE IF NOT EXISTS autokat_nummer (
  CONSTRAINT fk_nummer_regel FOREIGN KEY (AutoKatID) REFERENCES autokat(id) ON DELETE CASCADE,
  CONSTRAINT fk_regel_nummer_art FOREIGN KEY (NummernartID) REFERENCES nummernart(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-ALTER TABLE dokumente MODIFY COLUMN Nummer VARCHAR(255) DEFAULT NULL;
-START TRANSACTION;
-INSERT IGNORE INTO dokument_nummer (DokumentID,NummernartID,Wert,Suchwert)
- SELECT DokID,'1',TRIM(Nummer),UPPER(REGEXP_REPLACE(TRIM(Nummer),'[^a-zA-Z0-9]',''))
- FROM dokumente WHERE DokID IS NOT NULL AND TRIM(COALESCE(Nummer,''))<>''
- AND NOT EXISTS (SELECT 1 FROM parameter WHERE param_key='nummernMigration' AND param_value='1');
-INSERT IGNORE INTO autokat_nummer (AutoKatID,NummernartID,Startanker,Endmodus,Endanker,Festwert,Praefix,MaxLaenge)
- SELECT id,'1',COALESCE(prNum,''),'legacy',COALESCE(NumEnde,''),COALESCE(nr,''),COALESCE(prNumAnz,''),COALESCE(NumLänge,0)
- FROM autokat WHERE (TRIM(COALESCE(prNum,''))<>'' OR TRIM(COALESCE(nr,''))<>'')
- AND NOT EXISTS (SELECT 1 FROM parameter WHERE param_key='nummernMigration' AND param_value='1');
 INSERT INTO parameter (param_key,param_value,anzeige) VALUES ('nummernMigration','1','nein') ON DUPLICATE KEY UPDATE param_value='1';
 
-COMMIT;
--- Vorher Datenbank sichern; Web/Worker während der Migration stoppen.
-SET NAMES utf8mb4;
-ALTER TABLE dokumente ADD UNIQUE INDEX IF NOT EXISTS uq_dokumente_dokid (DokID);
 CREATE TABLE IF NOT EXISTS vorgang (
  ID INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
  Bezeichnung VARCHAR(255) NOT NULL,

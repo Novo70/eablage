@@ -57,11 +57,11 @@ $kategorie2Id = (!empty($_POST['Kategorie2']) || (isset($_POST['Kategorie2']) &&
 $doktypId = (!empty($_POST['Doktyp']) || (isset($_POST['Doktyp']) && $_POST['Doktyp'] === '0'))
     ? trim((string)$_POST['Doktyp'])
     : '0';
-$partner = !empty($_POST['Partner']) ? trim($_POST['Partner']) : '';
-$betreff = !empty($_POST['Betreff']) ? trim($_POST['Betreff']) : '';
-$nummer = !empty($_POST['Nummer']) ? trim($_POST['Nummer']) : '';
-$tags = !empty($_POST['Tags']) ? trim($_POST['Tags']) : '';
-$dokText = !empty($_POST['dokument_text']) ? $_POST['dokument_text'] : '';
+$partner = trim($_POST['Partner'] ?? '');
+$notiz = trim(str_replace(["\r\n", "\r"], "\n", (string)($_POST['Notiz'] ?? '')));
+$betreff = trim($_POST['Betreff'] ?? '');
+$tags = trim($_POST['Tags'] ?? '');
+$dokText = $_POST['dokument_text'] ?? '';
 $erkennungsInfo = !empty($_POST['erkennungs_info'])
     ? trim($_POST['erkennungs_info'])
     : 'Manuell';
@@ -134,6 +134,10 @@ try {
     $neuerDateiname = eablage_archiv_pdf_dateiname((int)$neueDokID);
     $zielPfadArchiv = $pfadArchiv . $neuerDateiname;
 
+    $herkunft = $db->prepare("SELECT originalbild FROM verarbeitungsauftraege
+        WHERE dateischluessel=? AND bild_pdf_sha256=? AND status NOT IN ('archiviert','verworfen','entfernt')");
+    $herkunft->execute([hash('sha256', MYSQL_DATENBANK . "\n" . $originalFile), $dateiSHA256]);
+    $originalbild = $herkunft->fetchColumn() ?: null;
     // Reserve identity under the existing archive lock and use the same DB time
     // for JSON and INSERT. Backend validation happens before all writes.
     $archivierungsdatum = $db->query('SELECT NOW()')->fetchColumn();
@@ -142,7 +146,7 @@ try {
         'Archivierungsdatum'=>$archivierungsdatum, 'Aufbewahrungsdauer'=>null,
         'Originaldateiname'=>$originalFile, 'DateiSHA256'=>$dateiSHA256, 'Aenderungsdatum'=>null,
         'kategorie_id'=>$kategorieId, 'kategorie2_id'=>$kategorie2Id, 'doktyp_id'=>$doktypId,
-        'Partner'=>$partner, 'Betreff'=>$betreff, 'Nummer'=>$nummer, 'Tags'=>$tags,
+        'Partner'=>$partner, 'Betreff'=>$betreff, 'Notiz'=>$notiz, 'Nummer'=>$nummer, 'Tags'=>$tags,
         'Doktext'=>$dokText, 'numbers'=>$numbers,
     ]));
     $zielPfadMeta = $pfadMeta . $metadata['filename'];
@@ -153,9 +157,9 @@ try {
     }
 
     $sql = 'INSERT INTO ' . DB_TABELLE_ARCHIV . '
-            (DokID, Datum, kategorie_id, kategorie2_id, doktyp_id, partner, betreff, Nummer, tags, Doktext, Archivierungsdatum, Originaldateiname, DateiSHA256, Aenderungsdatum)
+            (DokID, Datum, kategorie_id, kategorie2_id, doktyp_id, partner, betreff, Notiz, Nummer, tags, Doktext, Archivierungsdatum, Originaldateiname, DateiSHA256, Aenderungsdatum)
             VALUES
-            (:dokid, :datum, :kategorie_id, :kategorie2_id, :doktyp_id, :partner, :betreff, :nummer, :tags, :doktext, :archivierungsdatum, :originaldateiname, :dateisha256, NULL)';
+            (:dokid, :datum, :kategorie_id, :kategorie2_id, :doktyp_id, :partner, :betreff, :notiz, :nummer, :tags, :doktext, :archivierungsdatum, :originaldateiname, :dateisha256, NULL)';
 
     $stmt = $db->prepare($sql);
     $stmt->bindParam(':dokid', $neueDokID, PDO::PARAM_INT);
@@ -164,6 +168,7 @@ try {
     $stmt->bindValue(':kategorie2_id', $kategorie2Id, PDO::PARAM_STR);
     $stmt->bindValue(':doktyp_id', $doktypId, PDO::PARAM_STR);
     $stmt->bindValue(':partner', $partner);
+    $stmt->bindValue(':notiz', $notiz);
     $stmt->bindValue(':betreff', $betreff);
     $stmt->bindValue(':nummer', $nummer);
     $stmt->bindValue(':tags', $tags);
@@ -226,12 +231,23 @@ try {
     }
 
     if ($inboxJobId > 0) {
-        $jobStmt = $db->prepare("UPDATE verarbeitungsauftraege SET status='archiviert', dok_id=?, sha256=?, ergebnis=NULL, fehler=NULL WHERE id=?");
+        $jobStmt = $db->prepare("UPDATE verarbeitungsauftraege SET status='archiviert', dok_id=?, sha256=?, originalbild=NULL, bild_pdf_sha256=NULL, ergebnis=NULL, fehler=NULL WHERE id=?");
         $jobStmt->execute([$neueDokID, $dateiSHA256, $inboxJobId]);
+    } elseif ($originalbild !== null) {
+        $jobStmt = $db->prepare("UPDATE verarbeitungsauftraege SET status='archiviert', dok_id=?, sha256=?,
+            originalbild=NULL, bild_pdf_sha256=NULL, ergebnis=NULL, fehler=NULL
+            WHERE dateischluessel=? AND bild_pdf_sha256=?");
+        $jobStmt->execute([$neueDokID, $dateiSHA256, hash('sha256', MYSQL_DATENBANK . "\n" . $originalFile), $dateiSHA256]);
     }
-    eablage_protokoll($db, (int)$neueDokID, 'archiviert', [
+    $eventDetails = [
         'klassifizierung' => eablage_protokoll_klassifizierung($erkennungsInfo),
-    ], $archivierungsdatum);
+    ];
+    if (isset($result['pdf']['fotoimport'])) {
+        $eventDetails['Fotoimport'] = $result['pdf']['fotoimport'];
+        unset($eventDetails['Fotoimport']['Originalbild']);
+    }
+    if ($originalbild !== null) $eventDetails['Fotoimport']['Originalbild'] = $originalbild;
+    eablage_protokoll($db, (int)$neueDokID, 'archiviert', $eventDetails, $archivierungsdatum);
     $db->commit();
     // After commit these files belong to the durable document, never to rollback.
     $archiveCreated = false;

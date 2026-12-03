@@ -124,10 +124,10 @@ test('form details scroll inside the left panel and KI diagnostics reveal themse
     for (const width of [1440,390]) for (const url of ['verarbeiten.php?fixture_ki=1','bearbeiten.php']) {
         const page=await open(url,width);
         try {
-            const details=page.locator('.ea-form-scroll > .ea-detail-panel');
+            const details=page.locator('.ea-form-scroll > .ea-document-disclosure');
             assert.equal(await details.count(),1);
             assert.equal(await details.getAttribute('open'),null);
-            assert.equal(await page.locator('.ea-recognition-container, .container > .ea-detail-panel').count(),0);
+            assert.equal(await page.locator('.ea-recognition-container, .container > .ea-document-disclosure').count(),0);
             const footer=page.locator('.ea-form-footer');
             const before=await footer.boundingBox();
             await details.locator('summary').first().click();
@@ -159,10 +159,10 @@ test('workspace notices can be dismissed without submitting or changing the docu
             await page.locator('#Partner').fill('Nicht gespeicherte Änderung');
             const before=await page.locator('form[data-classification-draft], form[data-document-draft]').evaluate(form=>Array.from(new FormData(form).entries()));
             let posts=0;page.on('request',request=>{if(request.method()==='POST')posts++;});
-            const close=page.getByRole('button',{name:'Meldung schließen'});
+            const close=page.locator('.ea-workspace-notices').getByRole('button',{name:'Meldung schließen'});
             assert.equal(await close.count(),1);
             await close.click();
-            assert.equal(await page.locator('.ea-workspace-notices > .alert').count(),0);
+            assert.equal(await page.locator('.ea-workspace-notices > .alert:visible').count(),0);
             assert.equal(posts,0);
             assert.deepEqual(await page.locator('form[data-classification-draft], form[data-document-draft]').evaluate(form=>Array.from(new FormData(form).entries())),before);
             const after=await row.boundingBox();
@@ -201,7 +201,7 @@ test('workspace notices use available height without hiding actions or overlappi
             const workspace=await row.boundingBox();
             assert.ok(workspace.height>=360,'long notices retain usable workspace height');
             assert.ok(shell.y+shell.height>=workspace.y+workspace.height-1,'shell grows around long notices');
-            assert.equal(await page.locator('.ea-form-scroll > .ea-detail-panel').count(),1,'details belong to the scrolling form');
+            assert.equal(await page.locator('.ea-form-scroll > .ea-document-disclosure').count(),1,'details belong to the scrolling form');
         } finally { await page.close(); }
     }
 });
@@ -245,7 +245,7 @@ test('desktop document metadata scrolls between its fixed title and actions; mob
     for (const width of [1440, 900, 390]) {
         const page=await open('ansehen.php?dokid=1',width);
         try {
-            await page.locator('.ea-detail-panel').evaluate(el=>el.open=true);
+            await page.locator('.ea-document-disclosure').evaluate(el=>el.open=true);
             await page.locator('.ea-document-summary h2').evaluate(el=>el.textContent='Langer Dokumentbetreff '.repeat(30));
             const metadata=page.locator('.ea-document-scroll');
             const actions=page.locator('.ea-document-view .ea-document-actions');
@@ -287,7 +287,7 @@ test('document details are read-only, retain search context and share the PDF/te
         assert.equal(await page.locator('.ea-document-numbers dd').count(),2);
         assert.match(await page.locator('.ea-document-summary h2').textContent(),/<script>alert\(1\)<\/script>/);
         assert.equal(await page.locator('.ea-document-summary script').count(),0);
-        assert.equal(await page.locator('.ea-detail-panel').getAttribute('open'),null);
+        assert.equal(await page.locator('.ea-document-disclosure').getAttribute('open'),null);
         await page.locator('#viewTextButton').click();
         assert.equal(await page.locator('#textDocumentView').isVisible(),true);
         await page.locator('#viewPdfButton').click();

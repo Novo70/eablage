@@ -142,6 +142,19 @@ jobs:
           docker run -d --name eablage-web-test -p 127.0.0.1:18080:80 eablage-web-test
           trap 'docker logs eablage-web-test; docker rm -f eablage-web-test' EXIT
           python tests/apache_headers.py http://127.0.0.1:18080
+          docker exec -u www-data eablage-web-test mkdir -m 0700 /tmp/share-inbox
+          docker exec -i eablage-web-test sh -c 'cat > /var/www/html/konfiguration.php' <<'PHP'
+          <?php define('PFAD_INBOX', '/tmp/share-inbox/');
+          PHP
+          python tests/share_image.py http://127.0.0.1:18080
+          docker exec eablage-web-test test -s /tmp/share-inbox/Beleg.pdf
+          docker exec -e BACKEND_URL=http://127.0.0.1 eablage-web-test php -r '
+            set_error_handler(static function ($level, $message) { throw new ErrorException($message); }, E_DEPRECATED);
+            require "backend_client.php";
+            require "pdfjs_update.php";
+            $backend = eablage_backend_request("GET", "/manifest.webmanifest");
+            $update = eablage_pdfjs_http("http://127.0.0.1/manifest.webmanifest");
+            if (!$backend["ok"] || $update["status"] !== 200 || !isset(json_decode($update["body"], true)["name"])) exit(1);'
 
   backend-image:
     name: Backend- und Worker-Image

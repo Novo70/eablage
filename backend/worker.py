@@ -1,13 +1,16 @@
 """Run with python worker.py. One bounded job at a time, interruptible between jobs."""
+from functools import partial
 import logging
 import os
 import signal
+import subprocess
 import threading
 import time
 from app.db.database import get_connection
-from app.services.inbox import settings, file_path, process, reconcile_missing, list_jobs
+from app.services.inbox import settings, file_path, process, reconcile_missing, list_jobs, publish_photo
 from app.services.archive_service import _root
 from app.services.ollama_background import run_one
+from app.services.inbox_photos import PHOTO_EXTENSIONS, import_photo, signature as file_signature
 from app.services.ki_status import WorkerMonitor
 
 LOG = logging.getLogger('eablage.worker')
@@ -29,16 +32,35 @@ def scan(previous, completed=None):
     for path in sorted(root.iterdir()):
         if stop.is_set():
             break
-        if path.suffix.lower() != '.pdf' or path.is_symlink() or not path.is_file():
+        is_photo = path.suffix.lower() in PHOTO_EXTENSIONS
+        if (not is_photo and path.suffix.lower() != '.pdf') or path.is_symlink() or not path.is_file():
             continue
         try:
-            file_path(values, path.name)
+            file_path(values, path.with_suffix('.pdf').name if is_photo else path.name)
             info = path.stat()
-            signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+            signature = file_signature(info)
             observed[path.name] = signature
             # External SMB copies must be unchanged over two scans and at least 15s old.
             if previous.get(path.name) != signature or time.time() - info.st_mtime < 15:
                 continue
+            if is_photo:
+                cached = completed.get(path.name)
+                if cached == (signature, 'invalid'):
+                    continue
+                if cached == (signature, 'collision') and os.path.lexists(path.with_suffix('.pdf')):
+                    continue
+                try:
+                    target = import_photo(path, signature, partial(publish_photo, database))
+                except (FileExistsError, ValueError, subprocess.SubprocessError) as exc:
+                    # Timeouts and failed PDF checks repeat for the same file state; report them once.
+                    completed[path.name] = (signature, 'collision' if isinstance(exc, FileExistsError) else 'invalid')
+                    LOG.warning('%s: %s', path.name, exc)
+                    continue
+                if target is None:
+                    continue
+                path = target
+                signature = file_signature(path.stat())
+                observed[path.name] = signature
             row = jobs.get(path.name)
             cached = completed.get(path.name)
             if row and cached == (signature, row['id'], row['sha256'], row['status']):
@@ -47,7 +69,7 @@ def scan(previous, completed=None):
             result = process(database, path.name)
             if result['status'] in ('bereit', 'fehler', 'archiviert') and result.get('sha256'):
                 after = path.stat()
-                current = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+                current = file_signature(after)
                 if current == signature:
                     completed[path.name] = (signature, result['id'], result['sha256'], result['status'])
             if result['status'] == 'fehler':

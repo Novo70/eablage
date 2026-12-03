@@ -10,6 +10,8 @@
     const proposals = new Map();
     // The kind list uses the database's Sortierung, Bezeichnung, id order.
     const kindOrder = new Map(kinds.map((kind, index) => [String(kind.id), index]));
+    const collator = new Intl.Collator('de', {sensitivity: 'base'});
+    const alphabeticalKinds = [...kinds].sort((a, b) => collator.compare(a.Bezeichnung, b.Bezeichnung));
     let nextFieldId = 0;
     function sortRows() {
         const current = [...rows.children];
@@ -81,7 +83,7 @@
         const row = document.createElement('div'); row.className = 'form-group ea-number-row';
         const select = document.createElement('select'); select.className = 'form-control'; select.setAttribute('aria-label', 'Nummernart');
         select.add(new Option('Nummernart wählen', ''));
-        for (const kind of kinds) {
+        for (const kind of alphabeticalKinds) {
             if (!Number(kind.Aktiv) && String(kind.id) !== item.kind_id) continue;
             const option = new Option(kind.Bezeichnung + (!Number(kind.Aktiv) ? ' (inaktiv)' : ''), String(kind.id));
             option.title = kind.Erlaeuterung || ''; select.add(option);

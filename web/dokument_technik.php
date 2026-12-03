@@ -22,7 +22,7 @@ function eablage_dokument_technik(array $document, string $returnUrl, ?string $p
     ];
     $historyUrl = 'protokoll.php?' . http_build_query(['dokid' => $docId, 'return' => $returnUrl]);
     ?>
-    <details class="ea-detail-panel">
+    <details class="ea-document-disclosure">
         <summary>Technische Informationen</summary>
         <div>
             <dl class="ea-document-metadata">

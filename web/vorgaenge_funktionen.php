@@ -131,7 +131,7 @@ function eablage_vorgaenge_editor(PDO $db, array $ids): void
             <label for="vorgang-neu-beschreibung">Beschreibung (optional)</label><textarea id="vorgang-neu-beschreibung" class="form-control" rows="2" maxlength="10000" data-vorgaenge-description></textarea>
             <button type="button" class="btn btn-default btn-sm" data-vorgaenge-create>Anlegen und zuordnen</button>
         </details>
-        <p role="alert" class="text-danger" data-vorgaenge-error hidden></p>
+        <p role="alert" class="alert alert-danger" data-vorgaenge-error hidden></p>
         <noscript>Für die Vorgangsauswahl bitte JavaScript aktivieren. Bestehende Zuordnungen bleiben erhalten.</noscript>
     </div>
     <script src="help_tooltip.js?v=<?=filemtime(__DIR__ . '/help_tooltip.js')?>" defer></script>

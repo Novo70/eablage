@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/dokumentvorschau.php';
 require_once __DIR__ . '/seitenkopf.php';
 require_once 'konfiguration.php';
 require_once 'funktionen.php';
@@ -101,14 +101,14 @@ if ($neu && isset($_GET['source_dokid'])) {
         die('Ungültige Dokument-ID für die Regelvorlage.');
     }
     $sourceDokId = (int)$rawSourceId;
+    $stmt = $db->prepare('SELECT kategorie_id, kategorie2_id, doktyp_id, Partner, Betreff, Nummer, Tags, Doktext FROM dokumente WHERE DokID = :dokid AND GeloeschtAm IS NULL');
+    $stmt->execute([':dokid' => $sourceDokId]);
+    $sourceDocument = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$sourceDocument) {
+        http_response_code(404);
+        die('Das archivierte Dokument für die Regelvorlage wurde nicht gefunden.');
+    }
     if (!$isPost) {
-        $stmt = $db->prepare('SELECT kategorie_id, kategorie2_id, doktyp_id, Partner, Betreff, Nummer, Tags FROM dokumente WHERE DokID = :dokid AND GeloeschtAm IS NULL');
-        $stmt->execute([':dokid' => $sourceDokId]);
-        $sourceDocument = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$sourceDocument) {
-            http_response_code(404);
-            die('Das archivierte Dokument für die Regelvorlage wurde nicht gefunden.');
-        }
         $regel['Aktiv'] = 0;
         $regel['kat'] = (string)($sourceDocument['kategorie_id'] ?? '') === '0' ? '' : (string)($sourceDocument['kategorie_id'] ?? '');
         $regel['kat2'] = (string)($sourceDocument['kategorie2_id'] ?? '') === '0' ? '' : (string)($sourceDocument['kategorie2_id'] ?? '');
@@ -283,6 +283,9 @@ function selected($a, $b): string { return (string)$a === (string)$b ? 'selected
     <?php endif; ?>
 
     </div>
+    <?php if ($sourceDokId !== null): ?>
+    <div class="ea-document-layout ea-rule-preview-layout">
+    <?php endif; ?>
     <div class="panel panel-primary ea-rule-editor-panel">
         <div class="panel-heading ea-rule-editor-heading"><h1 class="ea-rule-editor-title"><?=eablage_icon('edit')?><?= $neu ? 'Neue AutoKat-Regel' : 'AutoKat-Regel ' . h($regel['RegelID']) ?></h1></div>
         <form method="post" class="panel-body ea-rule-editor-form" data-session-check>
@@ -362,7 +365,7 @@ function selected($a, $b): string { return (string)$a === (string)$b ? 'selected
                 <p>Je Nummernart wird ausschließlich das erste Vorkommen des Startankers ausgewertet. Ein Festwert wird verwendet, wenn kein Startanker angegeben ist.</p>
                 <div data-rule-number-rows></div><button type="button" class="btn btn-default" data-rule-number-add>Nummernerkennung hinzufügen</button>
                 <input type="hidden" name="number_rules_json" id="number_rules_json" value="<?=h($numberDefinitionsRaw)?>">
-                <script type="application/json" id="rule-number-kinds"><?=json_encode($db->query('SELECT id,Bezeichnung FROM nummernart WHERE Aktiv=1 ORDER BY Sortierung,Bezeichnung')->fetchAll(PDO::FETCH_ASSOC),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+                <script type="application/json" id="rule-number-kinds"><?=json_encode($db->query('SELECT id,Bezeichnung FROM nummernart WHERE Aktiv=1 ORDER BY Bezeichnung,id')->fetchAll(PDO::FETCH_ASSOC),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
                 </div></div><script src="nummern_regeln.js"></script>
             </div>
             <footer class="ea-form-actions ea-rule-editor-footer">
@@ -371,6 +374,12 @@ function selected($a, $b): string { return (string)$a === (string)$b ? 'selected
             </footer>
         </form>
     </div>
+    <?php if ($sourceDokId !== null): ?>
+        <div class="ea-document-preview">
+            <?php eablage_dokumentvorschau('archiv_pdf.php?dokid=' . $sourceDokId, (string)($sourceDocument['Doktext'] ?? '')); ?>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 </div>
 <script src="formular_sitzung.js?v=<?=filemtime(__DIR__ . '/formular_sitzung.js')?>" defer></script>

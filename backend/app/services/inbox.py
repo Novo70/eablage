@@ -84,6 +84,42 @@ def file_lock(connection, database, filename):
             cursor.fetchone()
 
 
+def publish_photo(database, temporary, target, original, digest):
+    """Register the exact PDF before making it visible to manual or worker processing."""
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        gate = 'eablage.inbox.gate.' + hashlib.sha256(database.encode()).hexdigest()[:40]
+        cursor.execute('SELECT GET_LOCK(%s, 0)', (gate,))
+        if cursor.fetchone()[0] != 1:
+            return False
+        with file_lock(connection, database, target.name) as acquired:
+            if not acquired:
+                return False
+            if os.path.lexists(target):
+                raise FileExistsError(f'PDF-Ziel bereits belegt: {target.name}')
+            cursor.execute("""INSERT INTO verarbeitungsauftraege
+                (dateischluessel,dateiname,sha256,originalbild,bild_pdf_sha256,status)
+                VALUES (%s,%s,%s,%s,%s,'wartend')
+                ON DUPLICATE KEY UPDATE dateiname=VALUES(dateiname), sha256=VALUES(sha256),
+                originalbild=VALUES(originalbild), bild_pdf_sha256=VALUES(bild_pdf_sha256),
+                status='wartend', versuche=0, ergebnis=NULL, fehler=NULL, dok_id=NULL""",
+                (file_key(database, target.name), target.name, digest, original, digest))
+            # A crash here leaves the photo available for a new import. Once a PDF
+            # becomes visible its committed provenance is already available to PHP.
+            connection.commit()
+            try:
+                os.link(temporary, target)
+            except OSError:
+                cursor.execute("""UPDATE verarbeitungsauftraege SET status='entfernt', originalbild=NULL, bild_pdf_sha256=NULL
+                    WHERE dateischluessel=%s AND bild_pdf_sha256=%s""", (file_key(database, target.name), digest))
+                connection.commit()
+                raise
+            return True
+    finally:
+        connection.close()
+
+
 def job_result(row):
     return dict(id=row['id'], sha256=row['sha256'], status=row['status'], error=row['fehler'] or '',
                 result=json.loads(row['ergebnis']) if row['ergebnis'] else None, document_id=row['dok_id'])
@@ -143,8 +179,14 @@ def process(database, filename, retry=False, ocr_requested=False):
             row = cursor.fetchone()
             if row and row['sha256'] == digest and row['status'] in ('bereit', 'archiviert', 'fehler') and not (retry and row['status'] in ('fehler', 'bereit')):
                 return job_result(row)
+            original_image = None
             if row:
-                cursor.execute("UPDATE verarbeitungsauftraege SET versuche=IF(sha256=%s,versuche+1,1), sha256=%s, status='verarbeitung', ergebnis=NULL, fehler=NULL, dok_id=NULL WHERE id=%s", (digest, digest, row['id']))
+                if row.get('bild_pdf_sha256') == digest and row['status'] not in ('archiviert', 'verworfen', 'entfernt'):
+                    original_image = row.get('originalbild')
+                cursor.execute("""UPDATE verarbeitungsauftraege SET originalbild=%s, bild_pdf_sha256=%s,
+                    versuche=IF(sha256=%s,versuche+1,1), sha256=%s, status='verarbeitung',
+                    ergebnis=NULL, fehler=NULL, dok_id=NULL WHERE id=%s""",
+                    (original_image, digest if original_image else None, digest, digest, row['id']))
                 job_id = row['id']
             else:
                 cursor.execute("INSERT INTO verarbeitungsauftraege (dateischluessel,dateiname,sha256,status,versuche) VALUES (%s,%s,%s,'verarbeitung',1)", (key, filename, digest))
@@ -156,6 +198,8 @@ def process(database, filename, retry=False, ocr_requested=False):
             pdf = None
             try:
                 pdf = extract(raw, values.get('PDFTextMode', 'layout'), ocr_requested=ocr_requested)
+                if original_image:
+                    pdf.setdefault('fotoimport', {})['Originalbild'] = original_image
                 result = dict(pdf=pdf, classification=classify(pdf['text']))
                 _, current_digest = read_pdf(path)
                 if current_digest != digest:
@@ -217,7 +261,7 @@ def reconcile_missing(database, root):
                 continue
             with file_lock(connection, database, row['dateiname']) as acquired:
                 if acquired and not path.exists():
-                    cursor.execute("UPDATE verarbeitungsauftraege SET status='entfernt',ergebnis=NULL,fehler=NULL WHERE id=%s AND status NOT IN ('archiviert','verworfen')", (row['id'],))
+                    cursor.execute("UPDATE verarbeitungsauftraege SET status='entfernt',originalbild=NULL,bild_pdf_sha256=NULL,ergebnis=NULL,fehler=NULL WHERE id=%s AND status NOT IN ('archiviert','verworfen')", (row['id'],))
                     connection.commit()
     finally:
         connection.close()

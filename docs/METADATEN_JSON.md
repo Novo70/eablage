@@ -141,3 +141,5 @@ Es wird weder eine neue ID noch eine Uhrzeit in diesem Endpunkt erzeugt.
 Die PHP-Sperr-/Transaktionslogik sichert diese Identität; reine Vorschauwerte
 dürfen nicht ungeprüft später gespeichert werden.
 
+
+Eine hinterlegte Dokumentnotiz wird in Version 4 als optionales Textfeld `note` mit Zeilenumbrüchen exportiert. Bei leerer Notiz entfällt das Feld.

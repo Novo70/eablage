@@ -2,7 +2,7 @@
 // Initialbefüllung aus einer unterstützten eAblage-Sicherung.
 // Die Archivprüfung bleibt ein eigenständiger Vorgang.
 
-const EABLAGE_RESTORE_VERSIONS = ['4.1.0', '4.2.0', '4.3.0', '4.4.0', '4.5.0', '4.6.0', '4.6.1', '4.6.2', '4.7.0', '4.8.0'];
+const EABLAGE_RESTORE_VERSIONS = ['4.1.0', '4.2.0', '4.3.0', '4.4.0', '4.5.0', '4.6.0', '4.6.1', '4.6.2', '4.7.0', '4.8.0', '4.9.0'];
 const EABLAGE_RESTORE_TABLES = ['autokat', 'doktyp', 'dokumente', 'kategorie', 'parameter'];
 
 function eablage_restore_empty(PDO $db): bool
@@ -202,6 +202,8 @@ function eablage_restore_database_unlocked(PDO $db, string $path): array
     foreach (eablage_restore_statements($path) as $sql) {
         $db->exec(eablage_restore_parameter_statement(eablage_restore_master_statement(eablage_restore_history_statement($sql, $summary['legacy_history']))));
     }
+    // Older backups recreate dokumente with the schema from the time of backup.
+    $db->exec('ALTER TABLE dokumente ADD COLUMN IF NOT EXISTS Notiz MEDIUMTEXT NULL AFTER Betreff');
     if (!$summary['numbers']) {
         foreach (eablage_restore_statements(__DIR__.'/nummern_schema.sql') as $sql) $db->exec($sql);
     }

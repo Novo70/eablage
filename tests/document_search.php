@@ -17,13 +17,14 @@ try {
     $db->exec("USE `$name`");
     $db->exec('CREATE TABLE dokumente (DokID INT PRIMARY KEY, Datum DATE, Partner TEXT, Betreff TEXT,
         Nummer TEXT, Tags TEXT, Doktext TEXT, GeloeschtAm DATETIME NULL, doktyp_id INT, kategorie_id INT, kategorie2_id INT)');
+    $db->exec(file_get_contents(__DIR__ . '/../sql/update_dokumentnotiz.sql'));
     $db->exec('CREATE TABLE kategorie (id INT PRIMARY KEY, katBez TEXT)');
     $db->exec('CREATE TABLE doktyp (id INT PRIMARY KEY, doktypBez TEXT)');
     $db->exec('CREATE TABLE dokument_nummer (DokumentID INT, Wert VARCHAR(255), Suchwert VARCHAR(255))');
     $db->exec(file_get_contents(__DIR__ . '/../sql/update_document_links.sql'));
     $db->exec("INSERT INTO vorgang (ID, Bezeichnung, Beschreibung) VALUES (1, 'Versicherung – Gebäude', '')");
     $insertNumber=$db->prepare('INSERT INTO dokument_nummer VALUES (?,?,?)');
-    $insert = $db->prepare('INSERT INTO dokumente VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $insert = $db->prepare('INSERT INTO dokumente (DokID,Datum,Partner,Betreff,Nummer,Tags,Doktext,GeloeschtAm,doktyp_id,kategorie_id,kategorie2_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $fixtures = [
         [1, '2026-01-01', 'Bank', '', 'AB12345', '', '', null, 1, 1, null],
         [2, '2026-01-02', 'Bank', '', 'ab-123/45', '', '', null, 1, 1, null],
@@ -102,6 +103,8 @@ try {
             throw new RuntimeException('Incorrect count: ' . $query);
         }
     };
+    $db->exec("UPDATE dokumente SET Notiz='Terminvereinbarung' WHERE DokID=1");
+    $search('Terminvereinbarung', [1]);
     $search('VER-987/65', [4]);
     $search('AB12345', [1, 2, 3, 5, 10], ['Vorgang' => ['invalid'], 'Volltextsuche' => ['invalid']]);
     $search('AB-123/45', [1, 2, 3, 4, 10]);
@@ -120,6 +123,8 @@ try {
     $search('-', [2, 4]); // Kein leerer normalisierter Vergleich mit LIKE '%%'.
     $search('()', []);
     $search('AB%unbekannt', []);
+    $search('%', []);
+    $search('_', []);
     $search('AB_unbekannt', []);
     $search('AB12345', [10, 5, 3, 2, 1], checkOrder: true);
     $search('AB12345', [5, 10, 3, 2, 1], ['sort' => 'subject-asc'], checkOrder: true);

@@ -12,7 +12,7 @@ let dir, browser;
 before(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eablage-search-layout-'));
     for (const name of ['dokumente.php','icons.php','navbar.php','seitenkopf.php','vorgaenge_funktionen.php',
-        'protokoll_funktionen.php','csrf.php','app.css','preview_layout.js','clickable_rows.js','search_results.js']) {
+        'protokoll_funktionen.php','csrf.php','meldungen.js','app.css','preview_layout.js','clickable_rows.js','search_results.js']) {
         fs.copyFileSync(path.join(web, name), path.join(dir, name));
     }
     let fixture = fs.readFileSync(path.join(__dirname, 'fixtures/ui_data.php'), 'utf8');

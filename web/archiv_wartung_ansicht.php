@@ -10,7 +10,7 @@
             <button type="submit" class="btn btn-primary">Archiv prüfen</button>
         </form>
         <?php if ($archiveError !== ''): ?>
-            <p role="alert"><?=h($archiveError)?></p>
+            <p class="alert alert-danger" role="alert"><?=h($archiveError)?></p>
         <?php endif; ?>
         <?php if ($archiveRepair !== null): ?>
             <h3>Ergebnis der Reparatur</h3>

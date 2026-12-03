@@ -66,7 +66,7 @@ function eablage_protokoll_klassifizierung(string $summary): array
 function eablage_protokoll_aenderungen(array $before, array $after): array
 {
     $changes = [];
-    foreach (['Datum', 'kategorie_id', 'kategorie2_id', 'doktyp_id', 'Partner', 'Betreff', 'Nummer', 'Tags'] as $field) {
+    foreach (['Datum', 'kategorie_id', 'kategorie2_id', 'doktyp_id', 'Partner', 'Betreff', 'Nummer', 'Tags', 'Notiz'] as $field) {
         $old = $before[$field] ?? null;
         $new = $after[$field] ?? null;
         if ((string)$old !== (string)$new) $changes[$field] = ['vorher' => $old, 'nachher' => $new];

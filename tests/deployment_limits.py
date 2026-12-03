@@ -1,4 +1,5 @@
-"""Deployment gate: PHP upload limits and Python's PDF limit must agree."""
+"""Deployment gate: PHP upload limits and the worker's PDF limit must agree.
+The isolated photo converter is checked against MAX_PDF in tests/inbox_photos.py."""
 import configparser
 import json
 import os

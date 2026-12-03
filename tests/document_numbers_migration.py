@@ -24,7 +24,7 @@ class NumberMigrationTests(unittest.TestCase):
         self.cursor.execute(f'USE `{self.name}`')
         self.addCleanup(self.cleanup_database)
         schema = (ROOT / 'sql/schema.sql').read_text()
-        self.script(schema.split('-- Vorher vollständige Datenbanksicherung')[0])
+        self.script(schema.split('CREATE TABLE IF NOT EXISTS nummernart')[0])
         self.migration = (ROOT / 'sql/update_document_numbers.sql').read_text()
 
     def cleanup_database(self):

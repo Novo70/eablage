@@ -59,7 +59,7 @@ try {
 } catch (InvalidArgumentException $e) {
     if (http_response_code() !== 405) http_response_code(400);
     echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-} catch (RuntimeException $e) {
+} catch (EablageSitzungUngueltig $e) {
     http_response_code(403);
     echo json_encode(['error' => 'Sitzung ungültig. Bitte Seite neu laden.']);
 } catch (Exception $e) {

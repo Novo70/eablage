@@ -27,7 +27,7 @@ function eablage_dokument_speichern(PDO $db, array $storedDocument, array $updat
     $dokId = (int)$storedDocument['DokID'];
     $documentTextChanged = normalize_document_text($updated['Doktext'] ?? '') !== normalize_document_text($storedDocument['Doktext'] ?? '');
     $hasChanges = $documentTextChanged || $updated['numbers'] !== $storedDocument['numbers'];
-    foreach (['Datum','kategorie_id','kategorie2_id','doktyp_id','Partner','Betreff','Nummer','Tags'] as $field) {
+    foreach (['Datum','kategorie_id','kategorie2_id','doktyp_id','Partner','Betreff','Nummer','Tags','Notiz'] as $field) {
         $hasChanges = $hasChanges || normalized_compare_value($field, $updated[$field] ?? null) !== normalized_compare_value($field, $storedDocument[$field] ?? null);
     }
     $datum = $updated['Datum'];
@@ -81,8 +81,8 @@ function eablage_dokument_speichern(PDO $db, array $storedDocument, array $updat
             $backupMeta = eablage_metadaten_temp(dirname($metaPath), $oldMeta);
         }
         $tempMeta = eablage_metadaten_temp(dirname($metaPath), $metadata['content']);
-        $updateStmt = $db->prepare('UPDATE ' . DB_TABELLE_ARCHIV . ' SET Datum=:datum, kategorie_id=:kategorie_id, kategorie2_id=:kategorie2_id, doktyp_id=:doktyp_id, Partner=:partner, Betreff=:betreff, Nummer=:nummer, Tags=:tags, Doktext=:doktext, Aenderungsdatum=:aenderungsdatum WHERE DokID=:dokid');
-        $updateStmt->execute([':datum' => $datum, ':kategorie_id' => $kategorieId, ':kategorie2_id' => $kategorie2Id, ':doktyp_id' => $doktypId, ':partner' => $partner, ':betreff' => $betreff, ':nummer' => $nummer, ':tags' => $tags, ':doktext' => normalize_document_text($updated['Doktext']), ':aenderungsdatum' => $bearbeitungsdatum, ':dokid' => $dokId]);
+        $updateStmt = $db->prepare('UPDATE ' . DB_TABELLE_ARCHIV . ' SET Datum=:datum, kategorie_id=:kategorie_id, kategorie2_id=:kategorie2_id, doktyp_id=:doktyp_id, Partner=:partner, Betreff=:betreff, Notiz=:notiz, Nummer=:nummer, Tags=:tags, Doktext=:doktext, Aenderungsdatum=:aenderungsdatum WHERE DokID=:dokid');
+        $updateStmt->execute([':datum' => $datum, ':kategorie_id' => $kategorieId, ':kategorie2_id' => $kategorie2Id, ':doktyp_id' => $doktypId, ':partner' => $partner, ':betreff' => $betreff, ':notiz' => $updated['Notiz'] ?? null, ':nummer' => $nummer, ':tags' => $tags, ':doktext' => normalize_document_text($updated['Doktext']), ':aenderungsdatum' => $bearbeitungsdatum, ':dokid' => $dokId]);
         eablage_nummern_speichern($db,(int)$dokId,$updated['numbers']);
         if (eablage_metadaten_lesen($metaPath) !== $oldMeta) throw new RuntimeException('Metadatei wurde zwischenzeitlich geändert.');
         if ($oldMeta === null) {

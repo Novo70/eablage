@@ -31,14 +31,14 @@ Die Eingangsliste zeigt den Verarbeitungsstatus. **Klassifizieren** öffnet fert
 
 **Eingang** zeigt die PDFs im konfigurierten Inbox-Verzeichnis. Bereits dort abgelegte Dateien sind ohne zusätzlichen Upload verfügbar. Auf kleinen Bildschirmen wechseln **Verwerfen** und **Klassifizieren** bei Platzmangel gemeinsam in die nächste Zeile.
 
-### PDF hochladen
+### PDF oder Foto hochladen
 
-1. Im Bereich **Dokument hochladen** eine PDF auswählen. Am Desktop kann sie auch in die Ablagefläche gezogen werden.
+1. Im Bereich **Dokument hochladen** eine PDF oder ein Foto auswählen. Am Desktop kann sie auch in die Ablagefläche gezogen werden.
 2. Es wird jeweils eine Datei übernommen. Das Ablegen startet noch keinen Upload.
 3. **Datei in den Eingang hochladen** wählen.
 4. Die erfolgreiche Übernahme kontrollieren; die Datei erscheint unter ihrem ursprünglichen Namen.
 
-Akzeptiert werden Dateinamen mit PDF-Endung ohne Pfadbestandteile oder Steuerzeichen. Eine gleichnamige Datei im Eingang wird nicht überschrieben. Zuerst die vorhandene Datei verarbeiten oder die neue Datei vor dem Upload umbenennen. Im mitgelieferten Docker-Setup sind bis zu **50 MiB pro PDF** erlaubt. Die effektive Grenze steht im Uploadbereich; eine abweichende PHP-Konfiguration oder ein vorgeschalteter Server kann sie reduzieren.
+Unterstützt werden PDF, JPEG, PNG, WebP und TIFF. Der Dateiname darf keine Pfadbestandteile oder Steuerzeichen enthalten. Bei Fotos den Eingang nach der automatischen Umwandlung durch den Worker aktualisieren. Die erzeugte PDF erscheint dann zur Prüfung. Aus `Rechnung.jpg` wird beispielsweise `Rechnung.pdf`. Den ursprünglichen Bildnamen findest du beim Klassifizieren unter **Erkennungsdetails → Originalbild** und nach dem Archivieren im Ereignis **Archiviert**. [Details zum Fotoimport](STAPELVERARBEITUNG.md#fotos-im-inbox-ordner). Eine gleichnamige Datei im Eingang wird nicht überschrieben. Zuerst die vorhandene Datei verarbeiten oder die neue Datei vor dem Upload umbenennen. Im mitgelieferten Docker-Setup sind bis zu **50 MiB pro Datei** erlaubt. Die effektive Grenze steht im Uploadbereich; eine abweichende PHP-Konfiguration oder ein vorgeschalteter Server kann sie reduzieren.
 
 Reine Bildscans werden bei Bedarf lokal per OCR erkannt. Der Inbox-Worker bereitet die Erkennung und Klassifizierung automatisch vor; **Klassifizieren** bleibt jederzeit manuell nutzbar. Bei Problemen aus einer mobilen Cloud-Dateiauswahl die PDF zunächst lokal herunterladen und dann auswählen; siehe [Fehlerbehebung](FEHLERBEHEBUNG.md).
 
@@ -49,6 +49,12 @@ Eine PDF, die nicht archiviert werden soll, kann im Eingang mit **Verwerfen** en
 ### Dokument öffnen
 
 Beim gewünschten Dokument **Klassifizieren** wählen. Die Anwendung öffnet die vorbereiteten Vorschläge oder startet die Texterkennung und Klassifizierung sofort. Die Arbeitsansicht stellt Formular und PDF gegenüber. Die Textansicht hilft, Erkennungsprobleme und Suchanker zu prüfen. Auf kleinen Bildschirmen steht die eingebettete Vorschau unter dem Formular. **PDF öffnen** öffnet die Originaldatei in einem eigenen Tab.
+
+### Dateien über Android teilen
+
+Die eAblage-Web-App in Chrome über HTTPS installieren. In der Galerie oder Dateien-App eine oder mehrere PDFs oder Bilder auswählen, **Teilen → eAblage** wählen und die Liste mit **In Inbox übernehmen** bestätigen. Nach 15 Minuten muss eine unbestätigte Auswahl erneut geteilt werden. eAblage meldet pro Datei, ob der Import geklappt hat. Fotos wandelt der Worker anschließend wie beim Browser-Upload um.
+
+Pro Freigabe sind bis zu zehn Dateien möglich. Die Uploadgrenze von PHP und gegebenenfalls des Reverse Proxys gilt für die gesamte Übertragung. Der Server muss im Heimnetz oder über VPN erreichbar sein. Fehlt eAblage nach einem Update im Teilen-Menü, die installierte Web-App aktualisieren oder in Chrome neu installieren.
 
 ## Klassifizierung
 
@@ -72,6 +78,7 @@ E-Regeln füllen freie Felder und überschreiben mit befüllten Vorgaben die Wer
 | Partner | Absender, Vertragspartner oder andere zugehörige Person/Organisation |
 | Betreff | Inhaltliche Kurzbeschreibung |
 | Nummern | Mehrere benannte Nummern, beispielsweise Kunden- und Vertragsnummer; je Art genau ein Wert ([Details](NUMMERN.md)) |
+| Notiz | Optionaler mehrzeiliger Text zum Dokument. Beim Bearbeiten lässt er sich ergänzen oder leeren. |
 | Tags | Ergänzende Suchbegriffe als Text |
 | Dokumenttext | Extrahierter, bei Bedarf korrigierbarer Text für Volltextsuche und Vergleich |
 
@@ -104,6 +111,8 @@ Kann der Browser nicht zwischenspeichern, bleibt die Klassifizierung geöffnet u
 
 Wenn keine Klassifikationsregel (K-Regel) passt, bietet das Drei-Punkte-Menü im Kopf der Klassifizierung **Speichern und Regel vorbereiten** an. Auch bei erkannten Ergänzungsregeln (E-Regeln) bleibt diese Aktion verfügbar. Die manuell vervollständigten Dokumentdaten werden in die Regelvorlage übernommen. Diese Aktion prüft und archiviert das Dokument zunächst genau wie **Speichern**. Nur nach erfolgreicher Archivierung öffnet sie die Maske für eine neue Klassifikationsregel. Schlägt das Archivieren fehl, bleibt die Regelmaske geschlossen.
 
+Die Regelvorlage zeigt rechts die archivierte PDF oder den erkannten Text zum Nachschlagen und Kopieren von Suchbegriffen und Ankern. Auf schmalen Bildschirmen folgt die Vorschau unter dem Formular.
+
 Die neue Regel übernimmt Kategorie, Kategorie 2, Dokumenttyp, Partner, Betreff, Nummer und Tags aus dem gespeicherten Dokument. Sie ist zunächst inaktiv; mindestens einen Suchbegriff musst du selbst festlegen. Prüfe insbesondere, ob Betreff und Nummer auch für spätere Dokumente gelten sollen. Dokumentdatum und dynamische Suchanker werden nicht aus einem einzelnen Dokument abgeleitet.
 
 **Abbrechen** in der Regelmaske verwirft nur den Regelentwurf; das Dokument bleibt archiviert. Nach dem Speichern der Regel führt der Weg zurück zum Eingang. Erst nach einer bewussten Aktivierung kann die Regel für spätere Dokumente verwendet werden. Dieser Ablauf unterscheidet sich vom Öffnen einer bestehenden Regel über ein Herkunfts-Badge: Dabei wird das neue Dokument noch nicht archiviert.
@@ -134,11 +143,11 @@ Datenbank und Dateisystem bilden keine gemeinsame atomare Transaktion. Nach eine
 
 ### Suche und Filter
 
-Unter **Dokumente** lassen sich Suchbegriff, Partner, Betreff, Nummer, Datum von/bis, Kategorie und Dokumententyp kombinieren. Der Kategoriefilter berücksichtigt auch die zweite Kategorie. Inaktive Stammdaten bleiben in den Recherchefiltern auswählbar. Der Filter **Vorgang** schränkt die Ergebnisse auf einen bestimmten Vorgang ein. **Alle Dokumente** umfasst auch Dokumente ohne Vorgang.
+Unter **Dokumente** lassen sich Suchbegriff, Partner, Betreff, Nummer, Datum von/bis, Kategorie und Dokumententyp kombinieren. Der Kategoriefilter berücksichtigt auch die Zusatzkategorie. In der Trefferliste erscheinen Hauptkategorie und eine vorhandene Zusatzkategorie als Badges. Inaktive Stammdaten bleiben in den Recherchefiltern auswählbar. Der Filter **Vorgang** schränkt die Ergebnisse auf einen bestimmten Vorgang ein. **Alle Dokumente** umfasst auch Dokumente ohne Vorgang.
 
 Die Felder **Partner**, **Betreff** und **Nummer** suchen jeweils nach einer Teilzeichenfolge im gewählten Feld. Alle ausgefüllten Filter müssen zum Dokument passen. **Nummer** durchsucht alle gespeicherten Nummernarten und findet etwa `AB-123/45` auch als `AB12345`. Die Felder stehen auch unter **Suche verfeinern** zur Verfügung.
 
-Der Suchbegriff wird an Leerraum in einzelne Wörter zerlegt. Jedes Wort muss in mindestens einem der Felder Partner, Betreff, Nummer oder Tags vorkommen. **Volltextsuche** ergänzt den gespeicherten Dokumenttext; die PDF wird dafür nicht erneut eingelesen. Die Suche arbeitet mit Teilzeichenketten, anders als die Wortgrenzensuche der AutoKat-Regeln.
+Der Suchbegriff wird an Leerraum in einzelne Wörter zerlegt. Jedes Wort muss in mindestens einem der Felder Partner, Betreff, Nummer, Tags oder Notiz vorkommen. **Volltextsuche** ergänzt den gespeicherten Dokumenttext; die PDF wird dafür nicht erneut eingelesen. Die Suche arbeitet mit Teilzeichenketten, anders als die Wortgrenzensuche der AutoKat-Regeln.
 
 In den **Nummern** werden zusätzlich unterschiedliche Schreibweisen gefunden: Leerraum, Punkte, Schrägstriche, Klammern sowie Bindestriche und gebräuchliche Strichvarianten werden für diesen Vergleich ignoriert, ebenso Groß-/Kleinschreibung. So findet `AB-123/45` auch `AB12345` und umgekehrt. Führende Nullen bleiben erhalten. Die gespeicherte Nummer wird nicht geändert. In den anderen Feldern bleibt die bisherige Suche erhalten; sämtliche Filter und die UND-Verknüpfung mehrerer Suchwörter gelten weiterhin. Eingaben, die nur aus den genannten Trennzeichen bestehen, lösen keinen zusätzlichen Nummernvergleich aus.
 
@@ -173,7 +182,7 @@ mit Seitensteuerung und Suchaktionen bleiben sichtbar. Der aufgeklappte
 Suchbereich ist in der Höhe begrenzt und bei Bedarf separat scrollbar. Mobil
 und bei geringer Fensterhöhe scrollt die gesamte Seite.
 
-Die Dokumentansicht zeigt Partner, Betreff, Dokumentdatum, beide Kategorien, Dokumententyp, sämtliche Nummern mit Nummernart, Stichwörter und verknüpfte Vorgänge als lesbare Werte. Vorgänge sind direkt aufrufbar. Unter **Technische Informationen** findest du in Ansicht und Bearbeitung die DokID, Archivierungs- und Änderungsdatum, Original- und Archivdateinamen, PDF-Prüfsumme, das bisherige Info-Feld, die Größe des Dokumenttexts und den Link zur Dokumenthistorie. Am Desktop sind beide Fenster gleich hoch; die Metadaten scrollen innerhalb des linken Fensters, während Titel und untere Aktionen sichtbar bleiben. Bei geringer Fensterhöhe und mobil scrollt die gesamte Seite. Mobil erscheint die eingebettete Vorschau unter den Metadaten. **PDF öffnen** öffnet das Original separat. Das Ansehen ändert weder Metadaten noch Dokumenttext oder Änderungsdatum.
+Die Dokumentansicht zeigt Partner, Betreff, Dokumentdatum, beide Kategorien, Dokumententyp, sämtliche Nummern mit Nummernart, Stichwörter, eine vorhandene Notiz und verknüpfte Vorgänge als lesbare Werte. Vorgänge sind direkt aufrufbar. Unter **Technische Informationen** findest du in Ansicht und Bearbeitung die DokID, Archivierungs- und Änderungsdatum, Original- und Archivdateinamen, PDF-Prüfsumme, das bisherige Info-Feld, die Größe des Dokumenttexts und den Link zur Dokumenthistorie. Am Desktop sind beide Fenster gleich hoch; die Metadaten scrollen innerhalb des linken Fensters, während Titel und untere Aktionen sichtbar bleiben. Bei geringer Fensterhöhe und mobil scrollt die gesamte Seite. Mobil erscheint die eingebettete Vorschau unter den Metadaten. **PDF öffnen** öffnet das Original separat. Das Ansehen ändert weder Metadaten noch Dokumenttext oder Änderungsdatum.
 
 ## Archivierte Dokumente bearbeiten
 

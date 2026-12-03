@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_stream.php';
 
 require_once __DIR__ . '/release.php';
 
@@ -28,9 +29,8 @@ function eablage_pdfjs_http(string $url, ?array $payload = null, int $limit = 52
         $options['header'] .= "Content-Type: application/json\r\n";
         $options['content'] = json_encode($payload, JSON_THROW_ON_ERROR);
     }
-    $body = @file_get_contents($url, false, stream_context_create(['http' => $options]), 0, $limit);
-    preg_match('/^HTTP\/\S+ (\d{3})\b/', $http_response_header[0] ?? '', $match);
-    return ['status' => (int)($match[1] ?? 0), 'body' => is_string($body) ? $body : ''];
+    [$body, $status] = eablage_http_lesen($url, $options, $limit);
+    return ['status' => $status ?? 0, 'body' => is_string($body) ? $body : ''];
 }
 
 function eablage_pdfjs_release_tag(array $response): ?string

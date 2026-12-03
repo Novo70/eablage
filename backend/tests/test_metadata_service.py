@@ -25,6 +25,13 @@ class MetadataTests(unittest.TestCase):
             Aenderungsdatum='2026-09-20 16:40:00',
         )
 
+    def test_optional_document_note(self):
+        self.document['Notiz'] = 'Rückruf vereinbart.\nAntwort <offen>.'
+        saved = parse_metadata(serialize_metadata(self.document).encode())
+        self.assertEqual(saved['note'], self.document['Notiz'])
+        self.document['Notiz'] = ''
+        self.assertNotIn('note', build_metadata(self.document))
+
     def test_roundtrip_preserves_all_business_values(self):
         original = copy.deepcopy(self.document)
         raw = serialize_metadata(self.document)

@@ -5,9 +5,7 @@ from pydantic import BaseModel, Field
 from app.services.archive_service import audit, repair, ArchiveError
 from app.metadata_api import router as metadata_router
 
-from app.services.date_parser import find_document_date
 from app.services.autokat import analyze_autokat
-from app.services.text_compare import analyze_text_compare
 from app.services.export_service import prepare_single_export, prepare_full_export
 
 APP_NAME = "e_ablage Backend API"
@@ -24,18 +22,8 @@ from app.ollama_api import router as ollama_router
 app.include_router(ollama_router)
 
 
-class DateAnalysisRequest(BaseModel):
-    text: str
-    search_text: str = ""
-
-
 class AutoKatRequest(BaseModel):
     text: str
-
-
-class TextCompareRequest(BaseModel):
-    text: str
-    exclude_document_id: int | None = None
 
 
 @app.get("/health")
@@ -47,27 +35,9 @@ def health():
     }
 
 
-@app.post("/analyze/date")
-def analyze_date(request: DateAnalysisRequest):
-    result = find_document_date(
-        text=request.text,
-        search_text=request.search_text
-    )
-
-    return {
-        "date": result,
-        "found": result is not None
-    }
-
-
 @app.post("/analyze/autokat")
 def analyze_autokat_endpoint(request: AutoKatRequest):
     return analyze_autokat(request.text)
-
-
-@app.post("/analyze/textcompare")
-def analyze_text_compare_endpoint(request: TextCompareRequest):
-    return analyze_text_compare(request.text, request.exclude_document_id)
 
 
 @app.get("/export/document/{dok_id}")

@@ -11,7 +11,7 @@ const proposal = {model:'qwen3.5:9b', proposal:{date:'2026-10-11',partner:'KI Pa
 const classificationSource = fs.readFileSync(path.join(__dirname, '../web/verarbeiten.php'), 'utf8');
 const recognitionNotesMarkup = classificationSource.match(/<section id="ollama-recognition-details"[\s\S]*?<\/section>/)[0];
 const diagnosticMarkup = classificationSource.match(/<section class="ea-ollama-panel ea-ollama-diagnostic"[\s\S]*?<\/section>/)[0];
-const statusMarkup = classificationSource.match(/<section class="ea-ollama-panel" id="ollama-panel"[\s\S]*?<\/section>/)[0];
+const statusMarkup = classificationSource.match(/<section id="ollama-panel"[\s\S]*?<\/section>/)[0];
 const html = `<details id="classification-more-actions"><summary>⋮</summary><button type="button" id="ollama-suggest" data-text-sha256="text-hash">KI-Vorschlag erstellen</button><button type="button" id="ollama-diagnostic-open">KI-Anfrage anzeigen</button></details><details id="classification-recognition-details"><summary>Erkennungsdetails</summary>${recognitionNotesMarkup}${diagnosticMarkup}</details>${statusMarkup}
 <form id="classification-document-form"><input name="aktion_token" value="token"><input name="original_datei" value="test.pdf"><input name="source_sha256" value="${'a'.repeat(64)}"><input name="inbox_job_id" value="1"><input name="erkennungs_info" value="Manuell">
 <label for="Partner">Partner <span class="ea-source-badge">R0001</span></label><input name="Partner" id="Partner" value="Manueller Partner">
@@ -74,6 +74,7 @@ test('failure leaves manual fields and provenance intact and permits retry',asyn
     assert.equal(await page.locator('#ollama-suggest').isEnabled(),true);
     assert.doesNotMatch(await page.locator('#ollama-status').innerText(),/nicht erreichbar/);
     assert.equal(await page.locator('[data-background-error]').isVisible(),false);
+    assert.equal(await page.locator('#ollama-panel.alert-danger.ea-alert-with-icon').count(), 1);
     await page.locator('#ollama-status a').click();
     assert.equal(await page.locator('#classification-recognition-details').getAttribute('open'),'');
     assert.match(await page.locator('[data-background-error]').innerText(),/nicht erreichbar/);

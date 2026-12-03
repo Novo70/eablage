@@ -76,6 +76,11 @@ class ArchiveTests(unittest.TestCase):
     def selection(self):
         return [{k: item[k] for k in ('dok_id', 'token')} for item in service.audit('test')['issues'] if 'token' in item]
 
+    def test_deleted_note_requires_metadata_repair(self):
+        document = self.documents[0]
+        self.target.write_text(serialize_metadata(dict(document, Notiz='Frühere Notiz')), encoding='utf-8')
+        self.assertEqual(service._meta_status(document, self.target.read_bytes()), ('meta_different', ['note']))
+
     def test_legacy_info_is_not_a_repair_reason(self):
         document = self.documents[0]
         expected = json.loads(serialize_metadata(document))

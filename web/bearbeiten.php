@@ -53,7 +53,7 @@ $pendingDocumentText = '';
 $aktionToken = eablage_aktion_token();
 
 try {
-    $stmt = $db->prepare('SELECT DokID, Datum, kategorie_id, kategorie2_id, doktyp_id, Partner, Betreff, Nummer, Tags, Doktext, Archivierungsdatum, Aufbewahrungsdauer, Info, Originaldateiname, DateiSHA256, Aenderungsdatum, GeloeschtAm FROM ' . DB_TABELLE_ARCHIV . ' WHERE DokID = ? AND GeloeschtAm IS NULL');
+    $stmt = $db->prepare('SELECT DokID, Datum, kategorie_id, kategorie2_id, doktyp_id, Partner, Betreff, Notiz, Nummer, Tags, Doktext, Archivierungsdatum, Aufbewahrungsdauer, Info, Originaldateiname, DateiSHA256, Aenderungsdatum, GeloeschtAm FROM ' . DB_TABELLE_ARCHIV . ' WHERE DokID = ? AND GeloeschtAm IS NULL');
     $stmt->execute([$dokId]);
     $document = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
@@ -101,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
             'Doktyp' => 'doktyp_id',
             'Partner' => 'Partner',
             'Betreff' => 'Betreff',
+            'Notiz' => 'Notiz',
             'Nummer' => 'Nummer',
             'Tags' => 'Tags'
         ] as $input => $field
@@ -172,6 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
         $updated['doktyp_id'] = $doktypId;
         $updated['Partner'] = $partner;
         $updated['Betreff'] = $betreff;
+        $updated['Notiz'] = trim(normalize_document_text($document['Notiz'] ?? ''));
         $updated['numbers'] = $document['numbers'];
         $updated['vorgaenge'] = $document['vorgaenge'];
         $updated['Nummer'] = $nummer;
@@ -181,7 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
         if ($error === '') {
             $documentTextChanged = normalize_document_text($updated['Doktext'] ?? '') !== $storedDocumentText;
             $hasChanges = $documentTextChanged || $updated['numbers'] !== $storedDocument['numbers'];
-            foreach (['Datum', 'kategorie_id', 'kategorie2_id', 'doktyp_id', 'Partner', 'Betreff', 'Nummer', 'Tags'] as $field) {
+            foreach (['Datum', 'kategorie_id', 'kategorie2_id', 'doktyp_id', 'Partner', 'Betreff', 'Nummer', 'Tags', 'Notiz'] as $field) {
                 if (normalized_compare_value($field, $updated[$field] ?? null) !== normalized_compare_value($field, $storedDocument[$field] ?? null)) {
                     $hasChanges = true;
                     break;
@@ -252,15 +254,16 @@ $displayDocumentText = $pendingDocumentText !== '' ? $pendingDocumentText : $sto
                                 <div class="form-group"><label for="Doktyp">Dokumententyp<?= changed_marker($reclassificationChanged, 'doktyp_id') ?></label><select class="form-control" id="Doktyp" name="Doktyp"><?php foreach ($dokumenttypen as $id => $bez): ?><option value="<?= h($id) ?>" <?= (string)$id === (string)$document['doktyp_id'] ? 'selected' : '' ?>><?= h($bez) ?></option><?php endforeach; ?></select></div>
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <div class="form-group"><label for="Kategorie">Kategorie<?= changed_marker($reclassificationChanged, 'kategorie_id') ?></label><select class="form-control" id="Kategorie" name="Kategorie"><?php foreach ($kategorien as $id => $bez): ?><option value="<?= h($id) ?>" <?= (string)$id === (string)$document['kategorie_id'] ? 'selected' : '' ?>><?= h($bez) ?></option><?php endforeach; ?></select></div>
+                                        <div class="form-group"><label for="Kategorie">Hauptkategorie<?= changed_marker($reclassificationChanged, 'kategorie_id') ?></label><select class="form-control" id="Kategorie" name="Kategorie"><?php foreach ($kategorien as $id => $bez): ?><option value="<?= h($id) ?>" <?= (string)$id === (string)$document['kategorie_id'] ? 'selected' : '' ?>><?= h($bez) ?></option><?php endforeach; ?></select></div>
                                     </div>
                                     <div class="col-md-6">
-                                        <div class="form-group"><label for="Kategorie2">Kategorie 2<?= changed_marker($reclassificationChanged, 'kategorie2_id') ?></label><select class="form-control" id="Kategorie2" name="Kategorie2"><?php foreach ($kategorien2 as $id => $bez): ?><option value="<?= h($id) ?>" <?= (string)$id === (string)$document['kategorie2_id'] ? 'selected' : '' ?>><?= h($bez) ?></option><?php endforeach; ?></select></div>
+                                        <div class="form-group"><label for="Kategorie2">Zusatzkategorie (optional)<?= changed_marker($reclassificationChanged, 'kategorie2_id') ?></label><select class="form-control" id="Kategorie2" name="Kategorie2"><?php foreach ($kategorien2 as $id => $bez): ?><option value="<?= h($id) ?>" <?= (string)$id === (string)$document['kategorie2_id'] ? 'selected' : '' ?>><?= h($bez) ?></option><?php endforeach; ?></select></div>
                                     </div>
                                 </div>
                                 <?php eablage_nummern_editor($db,$document['numbers']); ?>
                                 <?php eablage_vorgaenge_editor($db,$document['vorgaenge']); ?>
                                 <div class="form-group"><label for="Tags">Stichworte / Tags<?= changed_marker($reclassificationChanged, 'Tags') ?></label><input type="text" id="Tags" name="Tags" class="form-control" value="<?= h($document['Tags']) ?>"></div>
+                                <div class="form-group"><label for="Notiz">Notiz (optional)</label><textarea id="Notiz" name="Notiz" class="form-control" rows="3"><?= h($document['Notiz'] ?? '') ?></textarea></div>
                                 <?php eablage_dokument_technik($storedDocument, 'bearbeiten.php?' . http_build_query([
                                     'dokid' => $dokId, 'return' => $returnUrl,
                                 ]), $pendingDocumentText); ?>
@@ -310,7 +313,6 @@ $displayDocumentText = $pendingDocumentText !== '' ? $pendingDocumentText : $sto
         });
     </script>
     <script src="classification_draft.js?v=<?=filemtime(__DIR__ . '/classification_draft.js')?>"></script>
-<script src="meldungen.js?v=<?=filemtime(__DIR__ . '/meldungen.js')?>" defer></script>
 <script src="formular_sitzung.js?v=<?=filemtime(__DIR__ . '/formular_sitzung.js')?>" defer></script>
 </body>
 

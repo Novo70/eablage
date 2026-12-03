@@ -1017,6 +1017,8 @@ input[type="radio"] {
     font-size: var(--ea-text-md);
 }
 
+.alert[hidden] { display: none; }
+
 .ea-alert-dismissible {
     position: relative;
     padding-right: calc(var(--ea-control-h) + var(--ea-space-2));
@@ -2300,10 +2302,6 @@ a.ea-source-badge {
 }
 .ea-edit-link > .ea-icon, .ea-rule-edit > .ea-icon { margin: 0; }
 .ea-edit-link { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
-.ea-detail-panel { margin: var(--ea-space-5) 0; border: 1px solid var(--ea-gray-300); border-radius: var(--ea-radius); background: var(--ea-white); }
-.ea-detail-panel > summary { cursor: pointer; padding: var(--ea-space-3) var(--ea-space-4); font-weight: 600; background: var(--ea-gray-100); border-radius: inherit; }
-.ea-detail-panel > div { padding: var(--ea-space-4); }
-.ea-detail-panel > div > :last-child { margin-bottom: 0; }
 .ea-more-actions-list .ea-action-danger { color: var(--ea-red-600); border-top: 1px solid var(--ea-gray-300); border-radius: 0; margin-top: var(--ea-space-1); }
 @media (max-width: 899px) {
     .ea-edit-link { min-width: var(--ea-control-h); min-height: var(--ea-control-h); }
@@ -2375,10 +2373,16 @@ a.ea-source-badge {
     .ea-help-button { min-width: 28px; min-height: 28px; }
 }
 
+#classification-document-form .form-group + .ea-document-disclosure,
+.ea-document-metadata + .ea-document-disclosure {
+    margin-block-start: 1lh;
+}
+.ea-document-disclosure,
 .ea-vorgang-disclosure {
     border-top: 1px solid var(--ea-gray-300);
 }
 #vorgang-zuordnen[open] { padding-bottom: var(--ea-space-4); }
+.ea-document-disclosure > summary,
 .ea-vorgang-disclosure > summary,
 .ea-master-create > summary { cursor: pointer; color: var(--ea-blue-900); font-weight: 600; padding: var(--ea-space-3) 0; }
 .ea-master-create form { padding-top: var(--ea-space-3); }
@@ -2436,9 +2440,17 @@ a.ea-source-badge {
 
 /* Regelanlage und -bearbeitung teilen dieselbe Arbeitsfläche. */
 .ea-rule-editor-container { margin-top: var(--ea-space-5); margin-bottom: 30px; }
+.ea-rule-preview-layout .ea-rule-editor-panel { container-type: inline-size; }
+@container (max-width: 700px) {
+    .ea-rule-preview-layout .row > [class^="col-md-"] { width: 50%; }
+}
+@container (max-width: 480px) {
+    .ea-rule-preview-layout .row > [class^="col-md-"] { width: 100%; }
+}
 .ea-rule-editor-title { margin: 0; font: inherit; }
 @media (min-width: 900px) and (min-height: 600px) {
     .ea-rule-editor-container { margin-block: 0; }
+    .ea-rule-preview-layout { flex: 1; min-height: 0; }
     .ea-rule-editor-form { margin: 0; }
     .ea-rule-editor-scroll { padding: var(--ea-space-5); }
     .ea-rule-editor-footer { flex-shrink: 0; margin: 0; padding: var(--ea-space-3) var(--ea-space-5); border-top: var(--ea-footer-border); background: var(--ea-footer-bg); }

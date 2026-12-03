@@ -241,7 +241,7 @@ $ollamaAvailable = $ollamaSetting === 'ja' && ($job['status'] ?? '') === 'bereit
     <?php if ($ungueltigeVorschlaege): ?><?=eablage_render_message('warning', 'Diese Vorschläge sind nicht mehr verfügbar: ' . implode(', ', $ungueltigeVorschlaege) . '. Bitte die markierten Zuordnungen vor dem Speichern neu auswählen oder ausdrücklich leeren.')?><?php endif; ?>
     <?php if (!$jobResponse['ok']): ?><?=eablage_render_message('warning', $jobResponse['error'] . ' Die Felder können weiterhin manuell ausgefüllt werden.')?><?php endif; ?>
     <?php if ($job): ?>
-    <?php if ($job['error'] !== ''): ?><p class="text-warning"><?=h($job['error'])?></p><?php endif; ?>
+    <?php if ($job['error'] !== ''): ?><?=eablage_render_message('warning', $job['error'])?><?php endif; ?>
     <?php endif; ?>
     <?php if (($pdfTextResult['used_mode'] ?? '') === 'ocr'): ?><?=eablage_render_message('info', 'Der Dokumenttext wurde lokal per OCR erkannt. Bitte Erkennungswerte prüfen; die Original-PDF bleibt unverändert.')?><?php endif; ?>
     <?php if (!$pdfTextResult['ok']): ?>
@@ -296,10 +296,9 @@ $ollamaAvailable = $ollamaSetting === 'ja' && ($job['status'] ?? '') === 'bereit
                     <form action="speichern.php" method="POST" id="classification-document-form" data-session-check data-classification-draft>
                         <div class="ea-form-scroll">
                         <?php if ($ollamaAvailable): ?>
-                        <section class="ea-ollama-panel" id="ollama-panel" aria-label="KI-Vorschlag" hidden>
-                            <div class="ea-ollama-heading">
-                                <span id="ollama-status" role="status" aria-live="polite"></span>
-                            </div>
+                        <section id="ollama-panel" class="alert alert-info ea-alert-with-icon" aria-label="KI-Vorschlag" hidden>
+                            <?=eablage_message_icon('info')?>
+                            <span id="ollama-status" role="status" aria-live="polite"></span>
                         </section>
                         <?php endif; ?>
 
@@ -367,12 +366,16 @@ $ollamaAvailable = $ollamaSetting === 'ja' && ($job['status'] ?? '') === 'bereit
                                 <label for="Tags">Stichworte / Tags (optional) <?=eablage_source_badge($autokatQuellen['tags'] ?? null)?><?=eablage_textcompare_badge($pythonTextvergleich, !empty($textvergleichQuellen['tags']))?></label>
                                 <input type="text" id="Tags" name="Tags" class="form-control" value="<?=h($erkannteTags)?>" placeholder="">
                             </div>
+                            <div class="form-group"><label for="Notiz">Notiz (optional)</label><textarea id="Notiz" name="Notiz" class="form-control" rows="3"></textarea></div>
 
-                            <details id="classification-recognition-details" <?=$erkennungsDetailsOffen ? 'open' : ''?> class="ea-detail-panel">
-                                <summary><?=eablage_icon('scan')?>Erkennungsdetails</summary>
+                            <details id="classification-recognition-details" <?=$erkennungsDetailsOffen ? 'open' : ''?> class="ea-document-disclosure">
+                                <summary>Erkennungsdetails</summary>
 
                                 <div>
                                     <p class="ea-break-anywhere"><strong>Originaldateiname:</strong> <?=h($datei)?></p>
+                                    <?php if (is_string($pdfTextResult['fotoimport']['Originalbild'] ?? null)): ?>
+                                        <p class="ea-break-anywhere"><strong>Originalbild:</strong> <?=h($pdfTextResult['fotoimport']['Originalbild'])?></p>
+                                    <?php endif; ?>
                                     <?php if (!$pdfTextResult['ok']): ?>
                                         <div class="alert alert-warning">
                                             PDF-Text konnte nicht eingelesen werden: <?=h($pdfTextResult['error'])?>
@@ -508,7 +511,6 @@ if (classificationMoreActions) {
 </script>
 <script src="classification_draft.js?v=<?=filemtime(__DIR__ . '/classification_draft.js')?>" defer></script>
 <script src="ollama.js?v=<?=filemtime(__DIR__ . '/ollama.js')?>" defer></script>
-<script src="meldungen.js?v=<?=filemtime(__DIR__ . '/meldungen.js')?>" defer></script>
 <script src="formular_sitzung.js?v=<?=filemtime(__DIR__ . '/formular_sitzung.js')?>" defer></script>
 </body>
 </html>

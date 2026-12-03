@@ -14,7 +14,7 @@ class UiStatement extends PDOStatement {
     }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed {
         if (str_contains($this->sql, 'SELECT * FROM autokat')) return $this->fetchAll()[0];
-        if (str_contains($this->sql, 'SELECT d.*')) return ($this->params[0] ?? 0) === 1 ? ['DokID'=>1,'Datum'=>'2026-10-26','Partner'=>'Müller & Söhne','Betreff'=>'Gebäudeversicherung <script>alert(1)</script>','Kategorie'=>'Haus & Garten','Kategorie2'=>'Versicherungen','Dokumenttyp'=>'Rechnung','Tags'=>'Haus, Versicherung','Nummer'=>'AB-123/45','Doktext'=>'Erkannter Text <script>','Originaldateiname'=>'Versicherung.pdf','DateiSHA256'=>str_repeat('a',64),'Archivierungsdatum'=>'2026-10-27 12:34:56','Aenderungsdatum'=>null,'Aufbewahrungsdauer'=>10,'Info'=>'Manuell'] : false;
+        if (str_contains($this->sql, 'SELECT d.*')) return ($this->params[0] ?? 0) === 1 ? ['DokID'=>1,'Datum'=>'2026-10-26','Partner'=>'Müller & Söhne','Betreff'=>'Gebäudeversicherung <script>alert(1)</script>','Kategorie'=>'Haus & Garten','kategorie2_id'=>'2','Kategorie2'=>'Versicherungen','Notiz'=>'Rückfrage <offen>','Dokumenttyp'=>'Rechnung','Tags'=>'Haus, Versicherung','Nummer'=>'AB-123/45','Doktext'=>'Erkannter Text <script>','Originaldateiname'=>'Versicherung.pdf','DateiSHA256'=>str_repeat('a',64),'Archivierungsdatum'=>'2026-10-27 12:34:56','Aenderungsdatum'=>null,'Aufbewahrungsdauer'=>10,'Info'=>'Manuell'] : false;
         return ['ID'=>1,'Bezeichnung'=>'Heizung 2026','Beschreibung'=>'Angebot und Rechnung','Anzahl'=>2];
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array {

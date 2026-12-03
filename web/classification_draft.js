@@ -6,7 +6,7 @@
     const editing = form.hasAttribute('data-document-draft');
     const prefix = editing ? 'eablage.document-draft:' : 'eablage.classification-draft:';
     const maxAge = 24 * 60 * 60 * 1000;
-    const names = new Set(['Datum', 'Partner', 'Betreff', 'Doktyp', 'Kategorie',
+    const names = new Set(['Datum', 'Partner', 'Betreff', 'Notiz', 'Doktyp', 'Kategorie',
         'Kategorie2', 'Nummer', 'numbers_json', 'Tags', 'dokument_text', 'erkennungs_info',
         'vorgaenge_json', 'document_revision', 'reclassification_info', 'pending_document_text']);
     const controls = () => Array.from(form.elements).filter(el => names.has(el.name));

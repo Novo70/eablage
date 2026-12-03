@@ -7,10 +7,9 @@
 error_reporting(E_ALL);
 
 // Zum Aufbau der Verbindung zur Datenbank
-// die Daten erhalten Sie von Ihrem Provider
+// Hostname und Zugangsdaten der MariaDB-Instanz
 define ( 'MYSQL_HOST',      'xxx' );
 
-// bei XAMPP ist der MYSQL_Benutzer: root
 define ( 'MYSQL_BENUTZER',  'xxx' );
 define ( 'MYSQL_KENNWORT',  'xxx' );
 // Name der e_ablage-Datenbank (z. B. e_ablage oder e_ablage_test)

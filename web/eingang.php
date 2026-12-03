@@ -36,7 +36,7 @@ if (($_GET['action'] ?? '') === 'discard' && $_SERVER['REQUEST_METHOD'] === 'POS
         }
         if (!unlink($path)) throw new RuntimeException('Die Datei konnte nicht entfernt werden.');
         try {
-            $stmt = $db_config->prepare("UPDATE verarbeitungsauftraege SET status='verworfen', ergebnis=NULL, fehler=NULL WHERE dateischluessel=? AND (sha256=? OR (sha256='' AND ergebnis IS NULL AND status IN ('fehler','wartend')))");
+            $stmt = $db_config->prepare("UPDATE verarbeitungsauftraege SET status='verworfen', originalbild=NULL, bild_pdf_sha256=NULL, ergebnis=NULL, fehler=NULL WHERE dateischluessel=? AND (sha256=? OR (sha256='' AND ergebnis IS NULL AND status IN ('fehler','wartend')))");
             $stmt->execute([hash('sha256', MYSQL_DATENBANK . "\n" . $name), $expected]);
         } catch (PDOException $e) { error_log('Inbox-Auftrag konnte nicht abgeschlossen werden: ' . $e->getMessage()); }
         eablage_inbox_unlock($db_config, $inboxLock);
@@ -59,52 +59,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'upload' && $_SERVER['REQUEST_
     } else {
         try {
             eablage_aktion_pruefen($_POST['aktion_token'] ?? null);
-            if (isset($_FILES['pdf_datei']) && $_FILES['pdf_datei']['error'] === UPLOAD_ERR_OK && (int)$_FILES['pdf_datei']['size'] > eablage_upload_max_bytes()) {
-                $meldung = eablage_upload_fehler(UPLOAD_ERR_INI_SIZE);
-                $meldungsTyp = 'danger';
-            } elseif (isset($_FILES['pdf_datei']) && $_FILES['pdf_datei']['error'] === UPLOAD_ERR_OK) {
-                $originalName = $_FILES['pdf_datei']['name'];
-                $erweiterung = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-
-                if ($erweiterung === 'pdf' && $originalName === basename(str_replace('\\', '/', $originalName))
-                    && !preg_match('/[\x00-\x1f\x7f]/', $originalName)) {
-                    // Den echten Eingangsdateinamen erhalten: er wird später als Originaldateiname archiviert.
-                    // Exklusives Anlegen verhindert auch bei gleichzeitigen Uploads ein Überschreiben.
-                    $zielPfad = $scanOrdner . $originalName;
-                    $ziel = @fopen($zielPfad, 'xb');
-                    if ($ziel === false) {
-                        $meldung = file_exists($zielPfad)
-                            ? 'Eine Datei mit diesem Namen liegt bereits im Eingang. Bitte zuerst verarbeiten oder umbenennen.'
-                            : 'Fehler beim Speichern der Datei im Eingang. Stimmen die Ordnerrechte?';
-                        $meldungsTyp = file_exists($zielPfad) ? 'warning' : 'danger';
-                    } else {
-                        flock($ziel, LOCK_EX);
-                        $quelle = @fopen($_FILES['pdf_datei']['tmp_name'], 'rb');
-                        $geschrieben = $quelle !== false ? @stream_copy_to_stream($quelle, $ziel) : false;
-                        if ($quelle !== false) fclose($quelle);
-                        $vollstaendig = $geschrieben !== false
-                            && $geschrieben === (int)$_FILES['pdf_datei']['size']
-                            && @fflush($ziel);
-                        if (!fclose($ziel)) $vollstaendig = false;
-                        if ($vollstaendig) {
-                            $meldung = 'Datei erfolgreich hochgeladen und in den Eingang gelegt.';
-                            $meldungsTyp = 'success';
-                        } else {
-                            @unlink($zielPfad);
-                            $meldung = 'Fehler beim Speichern der Datei im Eingang. Stimmen die Ordnerrechte?';
-                            $meldungsTyp = 'danger';
-                        }
-                    }
-                } else {
-                    $meldung = 'Es dürfen nur PDF-Dateien hochgeladen werden.';
-                    $meldungsTyp = 'warning';
-                }
-            } else {
-                $meldung = eablage_upload_fehler((int)($_FILES['pdf_datei']['error'] ?? UPLOAD_ERR_NO_FILE));
-                $meldungsTyp = 'danger';
-            }
+            $file = $_FILES['pdf_datei'] ?? [];
+            eablage_upload_speichern($scanOrdner, $file);
+            $meldung = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION)) === 'pdf'
+                ? 'Datei erfolgreich hochgeladen und in den Eingang gelegt.'
+                : 'Foto hochgeladen. Sobald der Worker es umgewandelt hat, erscheint die PDF beim Aktualisieren des Eingangs.';
+            $meldungsTyp = 'success';
         } catch (RuntimeException $e) {
-            http_response_code(403);
+            if ($e instanceof EablageSitzungUngueltig) http_response_code(403);
             $meldung = $e->getMessage();
             $meldungsTyp = 'danger';
         }
@@ -198,14 +160,14 @@ if (is_dir($scanOrdner)) {
                     <form action="eingang.php?action=upload" method="POST" enctype="multipart/form-data">
                         <input type="hidden" name="aktion_token" value="<?=h($aktionToken)?>">
                         <div class="form-group ea-upload-dropzone" id="pdf_dropzone">
-                            <label for="pdf_datei">PDF-Dokument auswählen oder hier ablegen</label>
-                            <p class="ea-upload-dropzone__hint">Eine PDF-Datei aus dem Dateimanager in diesen Bereich ziehen. Maximal <?=h(eablage_upload_limit_text())?> pro Datei.</p>
+                            <label for="pdf_datei">PDF oder Foto auswählen oder hier ablegen</label>
+                            <p class="ea-upload-dropzone__hint">PDF, JPEG, PNG, WebP oder TIFF. Maximal <?=h(eablage_upload_limit_text())?> pro Datei.</p>
                             <input
                                 type="file"
                                 id="pdf_datei"
                                 name="pdf_datei"
                                 class="form-control"
-                                accept="application/pdf,.pdf"
+                                accept="application/pdf,.pdf,.<?=h(implode(',.', array_keys(EABLAGE_FOTO_TYPEN)))?>"
                                 required
                             >
                             <p class="ea-upload-dropzone__status" id="pdf_drop_status" role="status" aria-live="polite"></p>

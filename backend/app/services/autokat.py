@@ -1,5 +1,4 @@
 import re
-from typing import Optional
 
 from app.db.database import get_connection
 from app.services.numbers import extract_number
@@ -93,19 +92,6 @@ def _text_matches_rule(text: str, rule: dict) -> bool:
         return False
 
     return True
-
-
-def find_matching_rule(text: str) -> Optional[dict]:
-    """Return the first matching classification rule, otherwise supplement rule."""
-    if not text:
-        return None
-
-    rules = load_autokat_rules()
-    for wanted_type in ("K", "E"):
-        for rule in rules:
-            if _rule_type(rule) == wanted_type and _text_matches_rule(text, rule):
-                return rule
-    return None
 
 
 def _safe_int(value, default: int = 0) -> int:

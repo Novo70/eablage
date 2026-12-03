@@ -65,3 +65,5 @@ JSON-Metadaten verwenden Schema 4 und enthalten `numbers` mit Nummernart-ID, Bez
 Der Parameter `nummernMigration` verhindert, dass ein erneuter Skriptlauf gelöschte Nummern aus dem Anzeigewert rekonstruiert. Nicht manuell zurücksetzen. Die SQL-Datei `web/nummern_schema.sql` enthält dieselbe Migration für die Rücksicherung älterer Dumps und muss bei Schemaänderungen synchron gehalten werden; ein Test prüft die Übereinstimmung.
 
 Datenbanksicherungen enthalten die drei neuen Tabellen. Die Rücksicherung erkennt vollständige neue Tabellenbestände; bei älteren unterstützten Sicherungen werden die Nummern nach dem Import automatisch migriert.
+
+Die Auswahllisten zeigen Nummernarten alphabetisch. Für die angezeigten Dokumentnummern und die wichtigste Nummer gilt die in den Stammdaten hinterlegte Sortierung.

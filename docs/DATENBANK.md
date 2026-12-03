@@ -6,7 +6,7 @@ eAblage nutzt MariaDB mit InnoDB und `utf8mb4`. Die Archivtabelle heißt fest `d
 
 | Tabelle | Inhalt |
 | --- | --- |
-| `dokumente` | DokID, Metadaten, Text, Originaldateiname, Zeitstempel, Papierkorbstatus und Referenzprüfsumme |
+| `dokumente` | DokID, Metadaten, Dokumentnotiz, Text, Originaldateiname, Zeitstempel, Papierkorbstatus und Referenzprüfsumme |
 | `kategorie` | Kategorie-ID, Bezeichnung, optionale Erläuterung, Aktivstatus |
 | `doktyp` | Dokumententyp-ID, Bezeichnung, optionale Erläuterung, Aktivstatus |
 | `ereignisprotokoll` | Dauerhafte Dokumentereignisse mit Zeitpunkt, Quelle und strukturierten Details |
@@ -151,3 +151,9 @@ Der vollständige Updatepfad von 4.3.0 auf 4.4.0 einschließlich KI-Parametern, 
 `vorgang` enthält Bezeichnung, optionale Beschreibung und Zeitstempel. `dokument_vorgang` bildet die Mehrfachzuordnung mit dem Primärschlüssel `(DokumentID,VorgangID)` ab. `DokumentID` verweist auf die fachliche `dokumente.DokID`; beide Fremdschlüssel löschen beim Entfernen ihres Elternsatzes nur die Zuordnungen. Die Dokumente werden durch das Löschen eines Vorgangs nicht verändert.
 
 Bestandsupdate: nach Sicherung und Schreibpause `sql/update_document_links.sql` ausführen. Neuinstallation: in `schema.sql` enthalten. Vollständige Bedienungs- und Speichergrenzen: [Vorgänge](VORGAENGE.md).
+
+## Dokumentnotizen und Fotoimport (4.9.0)
+
+`dokumente.Notiz` speichert eine optionale mehrzeilige Notiz als `MEDIUMTEXT`. Für bestehende Datenbanken ergänzt [update_dokumentnotiz.sql](../sql/update_dokumentnotiz.sql) die Spalte. Die allgemeine Dokumentensuche berücksichtigt die Notiz auch bei ausgeschalteter Volltextsuche.
+
+[update_fotoimport.sql](../sql/update_fotoimport.sql) ergänzt in `verarbeitungsauftraege` die Felder `originalbild` für den ursprünglichen Bildnamen und `bild_pdf_sha256` für die Prüfsumme der erzeugten PDF. Beide Migrationen sind wiederholbar.

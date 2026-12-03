@@ -23,7 +23,7 @@ function script(PDO $db,string $sql,string $dir): void {
 }
 try {
     $schema=file_get_contents(__DIR__.'/../sql/schema.sql');
-    [$legacy]=explode('-- Vorher Datenbank sichern; Web/Worker während der Migration stoppen.',$schema);
+    [$legacy]=explode('CREATE TABLE IF NOT EXISTS vorgang',$schema);
     script($db,$legacy,$dir);
     $db->exec("INSERT INTO dokumente (DokID,Datum,Partner,Betreff,Originaldateiname,DateiSHA256,Aenderungsdatum) VALUES (10001,'2026-01-01','Partner','Rechnung','test.pdf',REPEAT('a',64),'2026-01-02 00:00:00'),(10002,'2026-02-01','Partner','Vertrag','vertrag.pdf',REPEAT('b',64),NULL)");
     $legacyDir=$dir.'/legacy';

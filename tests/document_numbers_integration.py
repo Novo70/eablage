@@ -39,7 +39,7 @@ def main():
         return cursor.fetchall()
     try:
         schema=(ROOT/'sql/schema.sql').read_text()
-        script(schema.split('-- Vorher vollständige Datenbanksicherung')[0])
+        script(schema.split('CREATE TABLE IF NOT EXISTS nummernart')[0])
         cursor.execute('ALTER TABLE dokumente DROP INDEX uq_dokumente_dokid')
         cursor.execute("INSERT INTO dokumente (DokID,Nummer,Datum) VALUES (10001,'AB-123/45','2026-01-01')")
         cursor.execute("INSERT INTO autokat (RegelID,Regeltyp,Suchbegriffe,prNum,NumLänge) VALUES ('R0001','K','Rechnung','Kunde:',5)")

@@ -36,12 +36,14 @@
         const files = event.dataTransfer && event.dataTransfer.files;
         if (!files || files.length !== 1) {
             input.value = '';
-            feedback('Bitte genau eine PDF-Datei ablegen.', true);
+            feedback('Bitte genau eine PDF oder ein Foto ablegen.', true);
             return;
         }
-        if (!/\.pdf$/i.test(files[0].name)) {
+        const name = files[0].name.toLowerCase();
+        const accepted = input.accept.split(',').some(ext => ext.startsWith('.') && name.endsWith(ext));
+        if (!accepted) {
             input.value = '';
-            feedback('Es dürfen nur PDF-Dateien hochgeladen werden.', true);
+            feedback('Unterstützt werden PDF, JPEG, PNG, WebP und TIFF.', true);
             return;
         }
         try {

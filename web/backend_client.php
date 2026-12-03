@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_stream.php';
 /** Shared JSON transport. No automatic retries for potentially writing requests. */
 function eablage_backend_url(): string
 {
@@ -24,8 +25,7 @@ function eablage_backend_request(string $method, string $endpoint, ?array $paylo
         }
         $options['header'] .= "Content-Type: application/json\r\n";
     }
-    $raw = @file_get_contents($baseUrl . '/' . ltrim($endpoint, '/'), false, stream_context_create(['http'=>$options]));
-    if (preg_match('/\s(\d{3})\s/', $http_response_header[0] ?? '', $match)) $result['http_status'] = (int)$match[1];
+    [$raw, $result['http_status']] = eablage_http_lesen($baseUrl . '/' . ltrim($endpoint, '/'), $options);
     if ($raw === false) {
         $result['error'] = 'Das Python-Backend ist nicht erreichbar oder das Zeitlimit wurde überschritten.';
         return $result;

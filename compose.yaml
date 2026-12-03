@@ -43,6 +43,7 @@ services:
     user: "${EABLAGE_BACKEND_UID:-33}:${EABLAGE_BACKEND_GID:-33}"
     volumes:
       - ${EABLAGE_DATA_PATH:?EABLAGE_DATA_PATH muss explizit gesetzt sein}:/data:ro
+      - ${EABLAGE_INBOX_PATH:-${EABLAGE_DATA_PATH}/inbox}:${EABLAGE_INBOX_CONTAINER_PATH:-/data/inbox}:rw
     build:
       context: ./backend
       dockerfile: Dockerfile

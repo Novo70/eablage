@@ -73,11 +73,16 @@ try {
                     </div>
                     <dl class="ea-document-metadata">
                         <dt>Dokumentdatum</dt><dd><?=display_value($document['Datum'])?></dd>
-                        <dt>Kategorie</dt><dd><?=display_value($document['Kategorie'])?></dd>
-                        <dt>Kategorie 2</dt><dd><?=display_value($document['Kategorie2'])?></dd>
+                        <dt>Hauptkategorie</dt><dd><?=display_value($document['Kategorie'])?></dd>
+                        <?php if ((string)$document['kategorie2_id'] !== '0' && trim((string)$document['Kategorie2']) !== ''): ?>
+                            <dt>Zusatzkategorie</dt><dd><?=display_value($document['Kategorie2'])?></dd>
+                        <?php endif; ?>
                         <dt>Dokumententyp</dt><dd><?=display_value($document['Dokumenttyp'])?></dd>
                         <dt>Nummern</dt><dd><?php if ($numbers): ?><dl class="ea-document-numbers"><?php foreach ($numbers as $number): ?><dt><?=h($number['label'])?></dt><dd><?=h($number['value'])?></dd><?php endforeach; ?></dl><?php else: ?><?=display_value($document['Nummer'] ?? '')?><?php endif; ?></dd>
                         <dt>Stichwörter</dt><dd><?=display_value($document['Tags'])?></dd>
+                        <?php if (trim((string)($document['Notiz'] ?? '')) !== ''): ?>
+                            <dt>Notiz</dt><dd><?=nl2br(h($document['Notiz']))?></dd>
+                        <?php endif; ?>
                         <dt>Vorgänge</dt><dd><?php if ($cases): ?><ul class="ea-document-cases"><?php foreach ($cases as $case): ?><li><a href="<?=h('vorgaenge.php?' . http_build_query(['id' => $case['ID'], 'return' => $viewUrl]))?>"><?=h($case['Bezeichnung'])?></a></li><?php endforeach; ?></ul><?php else: ?>—<?php endif; ?></dd>
                     </dl>
                     <?php eablage_dokument_technik($document, $viewUrl); ?>

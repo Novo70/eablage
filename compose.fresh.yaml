@@ -86,6 +86,7 @@ services:
         condition: service_healthy
     volumes:
       - ${EABLAGE_DATA_PATH:?Datenpfad fehlt}:/data:ro
+      - ${EABLAGE_INBOX_PATH:-${EABLAGE_DATA_PATH}/inbox}:${EABLAGE_INBOX_CONTAINER_PATH:-/data/inbox}:rw
     environment:
       TZ: Europe/Berlin
       EABLAGE_INBOX_ENABLED: ${EABLAGE_INBOX_ENABLED:-true}

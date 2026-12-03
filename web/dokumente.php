@@ -43,9 +43,9 @@ function highlight_text($text, array $terms): string
 }
 
 
-function number_search_condition(string $value, string $pattern, array &$params, string &$types, string $escape = ''): string
+function number_search_condition(string $value, string $pattern, array &$params, string &$types): string
 {
-    $match = 'n.Wert LIKE ?' . $escape;
+    $match = "n.Wert LIKE ? ESCAPE '='";
     $params[] = $pattern;
     $types .= 's';
 
@@ -124,16 +124,16 @@ if ($datumbis !== '') {
     $types .= 's';
     $params[] = $datumbis;
 }
-$searchColumns = ['dokumente.Partner', 'dokumente.Betreff', 'dokumente.Tags'];
+$searchColumns = ['dokumente.Partner', 'dokumente.Betreff', 'dokumente.Tags', 'dokumente.Notiz'];
 if ($volltextsuche) $searchColumns[] = 'dokumente.Doktext';
 foreach ($terms as $term) {
     $orParts = [];
     foreach ($searchColumns as $column) {
-        $orParts[] = $column . ' LIKE ?';
+        $orParts[] = $column . " LIKE ? ESCAPE '='";
         $types .= 's';
-        $params[] = '%' . $term . '%';
+        $params[] = literal_search_pattern($term);
     }
-    $orParts[] = number_search_condition($term, '%' . $term . '%', $params, $types);
+    $orParts[] = number_search_condition($term, literal_search_pattern($term), $params, $types);
     $where[] = '(' . implode(' OR ', $orParts) . ')';
 }
 foreach (['Partner', 'Betreff'] as $field) {
@@ -144,10 +144,10 @@ foreach (['Partner', 'Betreff'] as $field) {
 }
 if ($feldsuche['Nummer'] !== '') {
     $number = $feldsuche['Nummer'];
-    $where[] = number_search_condition($number, literal_search_pattern($number), $params, $types, " ESCAPE '='");
+    $where[] = number_search_condition($number, literal_search_pattern($number), $params, $types);
 }
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-$joinSql = ' FROM dokumente LEFT JOIN kategorie ON kategorie.id = dokumente.kategorie_id LEFT JOIN doktyp ON doktyp.id = dokumente.doktyp_id ';
+$joinSql = ' FROM dokumente LEFT JOIN kategorie ON kategorie.id = dokumente.kategorie_id LEFT JOIN kategorie zusatz ON zusatz.id = dokumente.kategorie2_id AND zusatz.id <> \'0\' LEFT JOIN doktyp ON doktyp.id = dokumente.doktyp_id ';
 try {
     $countStmt = $db->prepare('SELECT COUNT(*) AS anzahl ' . $joinSql . ' ' . $whereSql);
     $countStmt->execute($params);
@@ -157,7 +157,7 @@ try {
         $page = $totalPages;
         $offset = ($page - 1) * $perPage;
     }
-    $dataSql = 'SELECT dokumente.DokID, dokumente.Datum, dokumente.Partner, dokumente.Betreff, dokumente.Nummer, kategorie.katBez, doktyp.doktypBez '
+    $dataSql = 'SELECT dokumente.DokID, dokumente.Datum, dokumente.Partner, dokumente.Betreff, dokumente.Nummer, kategorie.katBez, zusatz.katBez AS zusatzBez, doktyp.doktypBez '
         . $joinSql . ' ' . $whereSql . ' ORDER BY ' . $sortOptions[$sort][1] . ', dokumente.DokID DESC LIMIT ? OFFSET ?';
     $dataStmt = $db->prepare($dataSql);
     $position = 1;
@@ -293,7 +293,17 @@ $resultColumns = ['subject', 'partner', 'date', 'classification', 'number'];
                                     <td class="ea-subject"><a href="<?= h($link) ?>" class="ea-document-link ea-list-title-link" data-row-link><?=eablage_icon('document')?><span><?= highlight_text(trim((string)($row['Betreff'] ?? '')) !== '' ? $row['Betreff'] : 'Dokument ' . $row['DokID'], [...$terms, $feldsuche['Betreff']]) ?></span></a></td>
                                     <td class="ea-partner"><?= highlight_text($row['Partner'] ?? '', [...$terms, $feldsuche['Partner']]) ?></td>
                                     <td class="ea-result-date"><?= h($row['Datum'] ?? '') ?></td>
-                                    <td class="ea-result-classification"><?php if (($row['katBez'] ?? '') !== ''): ?><span class="ea-badge ea-badge-category"><?= h($row['katBez']) ?></span><?php endif; ?><?php if (($row['doktypBez'] ?? '') !== ''): ?><span class="ea-badge ea-badge-type"><?= h($row['doktypBez']) ?></span><?php endif; ?></td>
+                                    <td class="ea-result-classification">
+                                        <?php if (($row['katBez'] ?? '') !== ''): ?>
+                                            <span class="ea-badge ea-badge-category" title="Hauptkategorie"><?= h($row['katBez']) ?></span>
+                                        <?php endif; ?>
+                                        <?php if (($row['zusatzBez'] ?? '') !== ''): ?>
+                                            <span class="ea-badge ea-badge-category" title="Zusatzkategorie"><?= h($row['zusatzBez']) ?></span>
+                                        <?php endif; ?>
+                                        <?php if (($row['doktypBez'] ?? '') !== ''): ?>
+                                            <span class="ea-badge ea-badge-type"><?= h($row['doktypBez']) ?></span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="ea-number"><?= highlight_text($row['Nummer'] ?? '', [...$terms, $feldsuche['Nummer']]) ?></td>
                                 </tr>
                             <?php endforeach; ?>

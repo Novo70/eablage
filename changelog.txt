@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.9.0 – Fotoimport, Android-Teilen und Dokumentnotizen – 02.12.2026
+
+- Die Archivprüfung erkennt auch eine im Archiv-JSON verbliebene gelöschte Notiz. Der PDF-Einzelexport prüft den Archivpfad wie die Vorschau. Die allgemeine Suche behandelt Prozent- und Unterstrichzeichen als Text.
+- Haupt- und Zusatzkategorie erscheinen als gleich gestaltete Badges im Suchergebnis. Die Dokumentansicht zeigt die Zusatzkategorie bei vorhandener Zuordnung.
+- Die Auswahl von Nummernarten erfolgt alphabetisch. Die Sortiernummer bestimmt weiterhin die Anzeigereihenfolge und die wichtigste Nummer.
+- Erkennungsdetails und technische Informationen verwenden dieselbe aufklappbare Darstellung. KI-Statusmeldungen verwenden die gemeinsamen Hinweis-, Warn- und Fehlerbanner.
+- FastAPI auf 0.165.0 und die Testabhängigkeit axe-core auf 4.14.1 aktualisiert.
+- PDF-Uploads im Eingang und über Android-Teilen prüfen einheitlich den PDF-Dateikopf. Die Rücksicherung ergänzt die Notizspalte bei älteren Sicherungen.
+- Meldungen lassen sich über das × einzeln schließen und geben den Platz auf der Seite sofort frei.
+- „Speichern und Regel vorbereiten“ zeigt das archivierte Dokument direkt neben dem Regeleditor. PDF und Dokumenttext stehen zum Nachschlagen von Suchbegriffen und Startankern bereit.
+- Mehrzeilige Dokumentnotizen beim Klassifizieren und Bearbeiten erfassen. Die allgemeine Suche berücksichtigt Notizen. Datenbankupdate: `sql/update_dokumentnotiz.sql`.
+- Installierte Android-Web-App als Teilen-Ziel für PDFs und Fotos, auch bei Mehrfachauswahl. Vor dem Import zeigt eAblage die Dateien zur Bestätigung an.
+- Fotoimport im Eingang: JPEG, PNG, WebP und TIFF per Dateiauswahl, Drag & Drop oder Inbox-Ordner übernehmen. Der Worker wandelt die Bilder bei Bedarf mit Verkleinerung oder Komprimierung in PDFs um und bereitet sie zur Klassifizierung vor. Der ursprüngliche Bildname bleibt im Archivierungsereignis nachvollziehbar.
+- Bestehende Installationen benötigen für den Fotoimport die Migration `sql/update_fotoimport.sql`.
+
 ## 4.8.0 – Neues Erscheinungsbild und automatische Bediendichte – 22.11.2026
 
 - Die Ein- oder Doppelseitenansicht der PDF-Vorschau bleibt über Seitenaufrufe hinweg erhalten.

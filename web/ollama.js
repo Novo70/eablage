@@ -237,14 +237,21 @@
             }
         }
     }
-    function showStatus(message) {
+    let lastMessage;
+    function showStatus(message, tone = 'info') {
+        // Polling the same state must not reopen a dismissed notice.
+        if (message === lastMessage && panel.classList.contains('alert-' + tone)) return false;
+        lastMessage = message;
+        panel.classList.remove('alert-info', 'alert-warning', 'alert-danger');
+        panel.classList.add('alert-' + tone);
+        const icons = {info: 'info', warning: 'alert-triangle', danger: 'x-circle'};
+        panel.querySelector('use')?.setAttribute('href', 'icons.svg#' + icons[tone]);
         status.textContent = message;
         panel.hidden = !message;
+        return true;
     }
-    function showFailure(message) {
-        panel.hidden = false;
-        status.replaceChildren(document.createTextNode(message + ' '));
-        if (!recognitionDetails) return;
+    function showFailure(message, tone = 'danger') {
+        if (!showStatus(message, tone) || !recognitionDetails) return;
         const link = document.createElement('a'); link.href = '#classification-recognition-details';
         link.textContent = 'Erkennungsdetails';
         link.addEventListener('click', event => {
@@ -252,7 +259,7 @@
             revealDetails(recognitionDetails);
             recognitionDetails.querySelector('summary')?.focus({preventScroll: true});
         });
-        status.append(link);
+        status.append(' ', link);
     }
     const unknownHistory = {summary: 'Keine Durchlaufhistorie vorhanden; ältere Versuche lassen sich nicht nachträglich rekonstruieren.', lines: []};
     function render(result, background) {
@@ -300,7 +307,7 @@
             suggestions.push({row, target, refresh, confirmed});
             const adopt = automatic => {
                 if (target.tagName === 'SELECT' && !Array.from(target.options).some(option => option.value === value)) {
-                    showStatus('Die vorgeschlagene Zuordnung ist nicht verfügbar. Bitte Seite neu öffnen.'); return;
+                    showStatus('Die vorgeschlagene Zuordnung ist nicht verfügbar. Bitte Seite neu öffnen.', 'warning'); return;
                 }
                 adopted = true;
                 target.value = value;
@@ -325,7 +332,7 @@
             apply.addEventListener('click', () => adopt(false));
             if (empty(target) && (!background || !touched.has(name))) adopt(true);
         }
-        if (!count) showStatus('Die KI konnte keine verwertbaren Angaben ermitteln.');
+        if (!count) showStatus('Die KI konnte keine verwertbaren Angaben ermitteln.', 'warning');
     }
     let busy = false;
     button.addEventListener('click', async () => {
@@ -380,7 +387,7 @@
                 error: result.progress?.error || result.error || '', lastAttempt: result.progress?.last_attempt
             });
             if (result.status === 'fehler') showFailure('KI fehlgeschlagen.');
-            else if (workerUnavailable) showFailure('KI-Status derzeit nicht verfügbar.');
+            else if (workerUnavailable) showFailure('KI-Status derzeit nicht verfügbar.', 'warning');
             else {
                 const states = {wartend:'KI wartet.', verarbeitung:'KI läuft.', pausiert:'KI-Verarbeitung pausiert.'};
                 showStatus(states[result.progress?.state || result.status] || 'KI wartet.');

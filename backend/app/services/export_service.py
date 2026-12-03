@@ -253,7 +253,7 @@ def prepare_single_export(dok_id: int) -> dict:
 
 
 def build_full_export_plan(documents: list[dict], settings: dict) -> dict:
-    """Shared, pure plan builder for full export and the future virtual explorer.
+    """Shared, pure plan builder for full export and the virtual explorer.
 
     Resolve filename collisions over the complete document set before filtering
     for a view. Stable DokID ordering keeps names independent of input order.

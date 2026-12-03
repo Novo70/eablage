@@ -76,6 +76,14 @@ test('invalid comparison document IDs do not produce links',()=>{
  const w=setup([{kind_id:'1',value:'0001',source:{type:'textcompare',source_document_id:'javascript:bad'}}]);
  assert.equal(w.document.querySelector('a.ea-source-badge'),null);
 });
+test('number type choices are alphabetical while rows follow the configured priority', () => {
+ const kinds = [{id:'1', Bezeichnung:'Vertragsnummer', Aktiv:1}, {id:'2', Bezeichnung:'Änderungsnummer', Aktiv:1}];
+ const w = setup([{kind_id:'2', value:'A1'}, {kind_id:'1', value:'V1'}], kinds);
+ const selects = [...w.document.querySelectorAll('[data-number-rows] select')];
+ assert.deepEqual(selects.map(select => select.value), ['1','2']);
+ assert.deepEqual([...selects[0].options].map(option => option.value), ['', '2', '1']);
+ assert.equal(w.document.getElementById('Nummer').value, 'V1');
+});
 test('recognition and draft order follow kind priority while preserving sources',()=>{
  const kinds=[{id:'2',Bezeichnung:'Kundennummer',Aktiv:1},{id:'4',Bezeichnung:'Rechnungsnummer',Aktiv:1},{id:'13',Bezeichnung:'Referenznummer',Aktiv:1}];
  const invoice={kind_id:'4',value:'700460585',source:{type:'K',regel_id:'R0042'}};

@@ -17,17 +17,3 @@ DB_CONFIG = {
 
 def get_connection():
     return mysql.connector.connect(**DB_CONFIG)
-
-
-def test_autokat_count():
-    connection = get_connection()
-
-    try:
-        cursor = connection.cursor()
-        cursor.execute("SELECT COUNT(*) FROM autokat")
-        result = cursor.fetchone()
-
-        return result[0] if result else 0
-
-    finally:
-        connection.close()
