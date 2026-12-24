@@ -11,7 +11,10 @@ try {
     if (eablage_export_kopieren($dir . '/fehlt.pdf', $ziel) || file_get_contents($ziel) !== 'Vorhandene PDF') {
         throw new RuntimeException('Vorhandene Exportdatei bei Lesefehler verändert.');
     }
-    if (!eablage_export_kopieren($quelle, $ziel) || hash_file('sha256', $quelle) !== hash_file('sha256', $ziel)) {
+    if (!eablage_export_kopieren($quelle, $ziel)) {
+        throw new RuntimeException('Ersetzen der Exportdatei fehlgeschlagen.');
+    }
+    if (hash_file('sha256', $quelle) !== hash_file('sha256', $ziel)) {
         throw new RuntimeException('Exportdatei nicht vollständig ersetzt.');
     }
     if (eablage_export_kopieren($quelle, $dir . '/.') || glob($dir . '/.eablage-export-*.part')) {

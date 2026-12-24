@@ -1,9 +1,9 @@
-FROM php:8.5-apache-bookworm
+FROM php:8.6-apache-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        locales \
-    && docker-php-ext-install mysqli pdo_mysql \
+        locales libonig-dev \
+    && docker-php-ext-install mbstring mysqli pdo_mysql \
     && rm -rf /var/lib/apt/lists/*
 
 RUN echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen \

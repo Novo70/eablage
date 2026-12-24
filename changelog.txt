@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.9.1 – Wartung und aktualisierte Laufzeitumgebungen – 24.12.2026
+
+- PHP-Webimage mit explizit installierter mbstring-Erweiterung für die Suche und den Export. Die Dokumentsuche wird zusätzlich im gebauten Webimage geprüft.
+- Laufzeitabhängigkeiten aktualisiert: Uvicorn 0.56.0, FastAPI 0.168.0, Python 3.13 und PHP 8.6. Die Tests für das Backend und die MariaDB-Integration laufen unter Python 3.13. Die Image-Prüfung umfasst den HTTP-Start und die Request-Validierung.
+- Dateienden beim PDF-Gesamtexport auf PHP 8.6 auch nach optimiertem Kopieren zuverlässig prüfen.
+- Testwerkzeuge und Node-Setup aktualisiert.
+- Das Update von 4.9.0 benötigt keine SQL-Migration. Web, Backend und Worker müssen gemeinsam neu gebaut werden. Neue SQL-Sicherungen tragen die Kennung 4.9.1; Sicherungen von 4.9.0 bleiben importierbar. Siehe [Updateanleitung](docs/UPDATE.md#aktualisierung-von-490-auf-491).
+
 ## 4.9.0 – Fotoimport, Android-Teilen und Dokumentnotizen – 02.12.2026
 
 - Die Archivprüfung erkennt auch eine im Archiv-JSON verbliebene gelöschte Notiz. Der PDF-Einzelexport prüft den Archivpfad wie die Vorschau. Die allgemeine Suche behandelt Prozent- und Unterstrichzeichen als Text.

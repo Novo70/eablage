@@ -1,6 +1,6 @@
 # Drittkomponenten und Lizenzen
 
-Diese Übersicht beschreibt die wesentlichen Abhängigkeiten von eAblage 4.9.0. Die Python-Paketliste stammt aus dem aktuellen Lockfile. Maßgeblich für eine Inventur der Container sind die tatsächlich installierten Pakete und Lizenztexte. PDF.js wird lokal ausgeliefert. Ollama ist ein optionaler externer Dienst. Das Modell und seine Lizenz richten sich nach der jeweiligen Installation.
+Diese Übersicht beschreibt die wesentlichen Abhängigkeiten von eAblage 4.9.1. Die Python-Paketliste stammt aus dem aktuellen Lockfile. Maßgeblich für eine Inventur der Container sind die tatsächlich installierten Pakete und Lizenztexte. PDF.js wird lokal ausgeliefert. Ollama ist ein optionaler externer Dienst. Das Modell und seine Lizenz richten sich nach der jeweiligen Installation.
 
 | Komponente | Verwendung | Lizenz / Hinweis |
 | --- | --- | --- |
@@ -9,9 +9,9 @@ Diese Übersicht beschreibt die wesentlichen Abhängigkeiten von eAblage 4.9.0. 
 | python-dotenv | Konfiguration | BSD-3-Clause |
 | MySQL Connector/Python 26.10.0 | Datenbankzugriff im Backend | GPL-2.0 mit Oracle Universal FOSS Exception 1.0; siehe unten |
 | PDF.js 6.5.438 | Lokaler PDF-Viewer im Browser | Apache License 2.0; zusätzliche Lizenztexte der mitgelieferten Ressourcen in `web/vendor/pdfjs/`; siehe [PDF-Vorschau](PDF_VORSCHAU.md) |
-| PHP 8.5 | Weboberfläche | PHP License 3.01 |
+| PHP 8.6 | Weboberfläche | PHP License 3.01 |
 | Apache HTTP Server | Webserver | Apache License 2.0 |
-| Python 3.11 | Backend-Laufzeit | Python Software Foundation License |
+| Python 3.13 | Backend-Laufzeit | Python Software Foundation License |
 | MariaDB | Datenbankserver, bei integrierter Datenbank als eigener Dienst | GPL-2.0 |
 | Poppler (pdftotext) | PDF-Textextraktion als externes Programm | GPL; genaue Paketlizenz und Version im Image prüfen |
 | img2pdf und Pillow (Debian-Systempakete) | Fotoimport im Worker | Paketlizenztexte im Image unter `/usr/share/doc/python3-img2pdf/` und `/usr/share/doc/python3-pil/` |
@@ -37,7 +37,7 @@ Die Dockerfiles installieren zusätzlich Pakete des Basisbetriebssystems. Bei Ve
 
 Diese Übersicht erhebt keinen Anspruch auf verbindliche Rechtsberatung.
 
-## Vollständige Python-Paketliste für eAblage 4.9.0
+## Vollständige Python-Paketliste für eAblage 4.9.1
 
 Die folgende Liste ist aus `backend/requirements.txt` des geprüften Branches extrahiert und umfasst **sämtliche 16 festgeschriebenen Python-Pakete**, einschließlich transitiver Abhängigkeiten. Die Lizenzspalte nennt die übliche Projektlizenz, nicht eine unabhängig geprüfte Lizenzdatei jedes konkreten Wheels.
 
@@ -47,7 +47,7 @@ Die folgende Liste ist aus `backend/requirements.txt` des geprüften Branches ex
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.15.1 | MIT |
 | click | 8.5.0 | BSD-3-Clause |
-| fastapi | 0.165.0 | MIT |
+| fastapi | 0.168.0 | MIT |
 | h11 | 0.16.0 | MIT |
 | idna | 3.19 | BSD-3-Clause |
 | mysql-connector-python | 26.10.0 | GPL-2.0 mit Universal FOSS Exception |
@@ -58,7 +58,7 @@ Die folgende Liste ist aus `backend/requirements.txt` des geprüften Branches ex
 | starlette | 1.6.0 | BSD-3-Clause |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.4 | MIT |
-| uvicorn | 0.54.0 | BSD-3-Clause |
+| uvicorn | 0.56.0 | BSD-3-Clause |
 
 Vor der Bezeichnung als abschließend geprüfte Lizenzinventur müssen die Lizenzdateien und Paketmetadaten der tatsächlich installierten Distributionen überprüft werden.
 
@@ -66,7 +66,7 @@ Vor der Bezeichnung als abschließend geprüfte Lizenzinventur müssen die Lizen
 
 Die Dockerfiles installieren folgende zusätzliche Betriebssystempakete ausdrücklich:
 
-- Web: `locales`, die PHP-Erweiterungen `mysqli` und `pdo_mysql` aus dem PHP-Quellpaket sowie Apache-Konfiguration.
+- Web: `locales`, `libonig-dev` (Oniguruma) und die PHP-Erweiterungen `mbstring`, `mysqli` und `pdo_mysql` aus dem PHP-Quellpaket sowie Apache-Konfiguration.
 - Backend und Worker: `python3-img2pdf` (mit Pillow), `poppler-utils`, `tesseract-ocr`, `tesseract-ocr-deu` und `tesseract-ocr-eng`.
 - Beide Images enthalten darüber hinaus sämtliche Abhängigkeiten des jeweiligen Debian-Bookworm-Basisimages sowie von APT automatisch installierte Pakete.
 

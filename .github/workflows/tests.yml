@@ -25,13 +25,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          python-version: '3.13'
       - name: PHP installieren
         run: sudo apt-get update && sudo apt-get install -y php8.3-cli php8.3-mysql php8.3-mbstring php8.3-curl php8.3-sqlite3
       - name: Python-Abhängigkeiten installieren
         run: |
           python -m pip install --require-hashes -r backend/requirements.txt
+          python -m pip check
           python -m pip install -r tests/requirements.txt
+          python -m pip check
       - name: Release-Angaben prüfen
         run: python scripts/release_metadata.py
       - name: PHP-Syntax und Helfer prüfen
@@ -60,7 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -96,7 +98,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          python-version: '3.13'
       - name: Systemabhängigkeiten installieren
         run: |
           sudo apt-get update
@@ -104,7 +106,9 @@ jobs:
       - name: Python-Abhängigkeiten installieren
         run: |
           python -m pip install --require-hashes -r backend/requirements.txt
+          python -m pip check
           python -m pip install -r tests/requirements.txt
+          python -m pip check
       - name: Datenbank und echte Arbeitsabläufe prüfen
         env:
           EABLAGE_TEST_DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
@@ -125,18 +129,40 @@ jobs:
     name: Apache-Image und HTTP-Header
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: eablage-ci-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
         with:
           persist-credentials: false
-      - run: docker build -t eablage-web-test web
+      - run: docker build --pull -t eablage-web-test web
       - name: PHP-Helfer im Webimage prüfen
         run: |
           docker run --rm -v "$PWD/tests:/var/www/tests:ro" eablage-web-test sh -ec '
+            php -v
             ln -s /var/www/html /var/www/web
             for suite in php_helpers archiv_pdf_helpers export_kopie restore_preflight; do
               php "/var/www/tests/$suite.php"
             done'
+      - name: Dokumentsuche im Webimage prüfen
+        env:
+          EABLAGE_TEST_DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
+          EABLAGE_TEST_DB_PASSWORD: eablage-ci-only
+        run: |
+          docker run --rm --network host -e EABLAGE_TEST_DB_PORT -e EABLAGE_TEST_DB_PASSWORD \
+            -v "$PWD/tests:/var/www/tests:ro" -v "$PWD/sql:/var/www/sql:ro" eablage-web-test sh -ec '
+              ln -s /var/www/html /var/www/web
+              php /var/www/tests/document_search.php'
       - name: Ausgeliefertes Image prüfen
         run: |
           docker run -d --name eablage-web-test -p 127.0.0.1:18080:80 eablage-web-test
@@ -165,7 +191,17 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t eablage-backend-test backend
-      - run: docker run --rm eablage-backend-test python -c "import pydantic_core"
+      - run: docker run --rm eablage-backend-test python -m pip check
+      - run: docker run --rm eablage-backend-test python -c "import pydantic_core; import main"
+      - name: Backend über HTTP prüfen
+        run: |
+          docker run -d --name eablage-backend-test -p 127.0.0.1:18000:8000 eablage-backend-test
+          trap 'docker logs eablage-backend-test; docker rm -f eablage-backend-test' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 --output /tmp/eablage-health.json http://127.0.0.1:18000/health
+          python -c 'import json; assert json.load(open("/tmp/eablage-health.json"))["status"] == "ok"'
+          status=$(curl --silent --show-error --output /tmp/eablage-validation.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:18000/inbox/process)
+          test "$status" = 422
+          python -c 'import json; assert isinstance(json.load(open("/tmp/eablage-validation.json"))["detail"], list)'
 
   deployment:
     name: Windows-Deployment

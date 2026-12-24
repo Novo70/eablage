@@ -104,6 +104,7 @@ try {
         }
     };
     $db->exec("UPDATE dokumente SET Notiz='Terminvereinbarung' WHERE DokID=1");
+    $search('', [1, 2, 3, 8, 9, 10], ['Kategorie' => '1', 'Dokumententyp' => '0', 'Partner' => '', 'Betreff' => '', 'Nummer' => '', 'Datumvon' => '', 'Datumbis' => '']);
     $search('Terminvereinbarung', [1]);
     $search('VER-987/65', [4]);
     $search('AB12345', [1, 2, 3, 5, 10], ['Vorgang' => ['invalid'], 'Volltextsuche' => ['invalid']]);

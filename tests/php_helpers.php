@@ -4,6 +4,7 @@ require_once __DIR__ . '/../web/datenbank_sicherung.php';
 function check(bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 }
+check(extension_loaded('mbstring') && mb_strlen('Müller', 'UTF-8') === 6, 'The mbstring extension must support UTF-8.');
 putenv('BACKEND_URL=http://backend:8000/');
 check(eablage_backend_url() === 'http://backend:8000', 'Backend URL must come from the environment.');
 putenv('BACKEND_URL=');

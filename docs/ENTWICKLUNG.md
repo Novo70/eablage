@@ -12,12 +12,12 @@ Markdown ist die maßgebliche Dokumentation. Verhalten in der zuständigen Fachs
 
 ## Laufzeit und Abhängigkeiten
 
-Die Dockerfiles definieren PHP 8.5 und Python 3.11. Die GitHub-Tests auf dem Host verwenden PHP 8.3 CLI. `backend/requirements.in` nennt direkte Laufzeitabhängigkeiten; `requirements.txt` enthält fixierte direkte/transitive Versionen und Hashes. Der Build installiert mit `--require-hashes`. Für Tests kommen unter anderem `httpx`, `jsdom`, `linkedom` und Playwright hinzu; sie sind keine zusätzlichen Produktionsdienste.
+Die Dockerfiles definieren PHP 8.6 und Python 3.13. Die GitHub-Tests auf dem Host verwenden PHP 8.3 CLI. `backend/requirements.in` nennt direkte Laufzeitabhängigkeiten; `requirements.txt` enthält fixierte direkte/transitive Versionen und Hashes. Der Build installiert mit `--require-hashes`. Für Tests kommen unter anderem `httpx`, `jsdom`, `linkedom` und Playwright hinzu; sie sind keine zusätzlichen Produktionsdienste.
 
 Abhängigkeiten bewusst aktualisieren und danach prüfen, beispielsweise mit installiertem `uv`:
 
 ```bash
-uv pip compile --python-version 3.11 --generate-hashes backend/requirements.in -o backend/requirements.txt
+uv pip compile --python-version 3.13 --generate-hashes backend/requirements.in -o backend/requirements.txt
 ```
 
 Docker-Basisimages und Betriebssystempakete sind trotz fixierter Python-Pakete beweglich. Für einen exakt reproduzierbaren Wiederherstellungsstand die tatsächlich getesteten Images zusätzlich sichern.
@@ -136,7 +136,7 @@ Mit gesicherten, entbehrlichen Testdaten prüfen:
 15. **Inbox:** Worker-Vorbereitung und sofortige manuelle Klassifizierung prüfen. Unveränderte fertige PDFs werden im laufenden Worker nicht neu gelesen; eine geleerte Auftragstabelle und geänderte PDFs werden erkannt. Lesefehler, Wiederholung und inzwischen deaktivierte Vorschlagswerte prüfen.
 16. **Formularkonflikte:** Dokument in zwei Fenstern öffnen. Nach Speicherung im ersten darf das zweite dessen Änderungen weder beim Speichern noch über Hilfsaktionen überschreiben.
 17. **Regelvorbereitung:** Ohne Regeltreffer und bei reinen E-Regeln „Speichern und Regel vorbereiten“ im Drei-Punkte-Menü prüfen; manuell vervollständigte Werte müssen im inaktiven K-Regelentwurf stehen. Bei einer erkannten K-Regel bleibt die Aktion ausgeblendet.
-18. **Versionsstand und Rücksicherung:** Oberfläche und `/health` melden 4.9.0. Neue SQL-Sicherungen tragen 4.9.0 und enthalten auch Vorgänge/Zuordnungen; unterstützte Sicherungen von 4.1.0 bis 4.9.0 sind importierbar. Die Vorprüfung weist ungültige Schemata und nicht unterstützte Kennungen vor Änderungen ab.
+18. **Versionsstand und Rücksicherung:** Oberfläche und `/health` melden 4.9.1. Neue SQL-Sicherungen tragen 4.9.1 und enthalten auch Vorgänge/Zuordnungen; unterstützte Sicherungen von 4.1.0 bis 4.9.1 sind importierbar. Die Vorprüfung weist ungültige Schemata und nicht unterstützte Kennungen vor Änderungen ab.
 19. **Dokumenthistorie:** [Funktionsprüfung](DOKUMENTHISTORIE.md#funktionsprüfung) einschließlich Ereignis-Rollback und neuer/alter Rücksicherungen durchführen. PHP-Prüfungen: `php tests/document_history.php` und `php tests/restore_preflight.php`; MariaDB-Ende-zu-Ende-Prüfung mit dem vorhandenen `tests/archive_integration.py` in einer Wegwerfinstanz.
 20. **Historienrücksprung:** Aus der Bearbeitung die Historie öffnen, filtern und blättern; **Zurück** erhält ungespeicherte Metadaten, neu eingelesenen Text und das ursprüngliche Rücksprungziel. Der Ausgangsstand wird nicht stillschweigend gespeichert.
 21. **Ausdrückliche OCR:** In Klassifizierung und Bearbeitung eine PDF mit fehlerhafter vorhandener Textschicht vollständig neu erkennen. In der Klassifizierung Bestätigung, Ersetzung ungespeicherter Eingaben, neue Vorschläge und erneuerten Inbox-Cache prüfen; ein normaler Folgeaufruf muss das neue Ergebnis verwenden. Bei belegter Dateisperre nach Abschluss ausdrücklich erneut starten. In der Bearbeitung bleiben andere Formularwerte erhalten und neuer Text wird erst beim Speichern übernommen. Originalbytes und Prüfsumme bleiben unverändert.

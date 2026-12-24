@@ -2,6 +2,15 @@
 
 Web, Backend und Worker werden zusammen aus einem vollständigen Projektstand aktualisiert. Vorhandene lokale Konfigurationen und Dokumentdaten müssen dabei erhalten bleiben.
 
+## Aktualisierung von 4.9.0 auf 4.9.1
+
+Eine vollständig aktualisierte 4.9.0-Installation benötigt keine SQL-Migration. Bei älteren Ausgangsständen zuerst die noch fehlenden SQL-Schritte aus den folgenden Versionsabschnitten ausführen.
+
+1. Datenbank, PDF-Archiv, JSON-Metadaten und lokale Konfiguration sichern; offene Dokumentformulare schließen.
+2. Den vollständigen Stand 4.9.1 übernehmen und Web, Backend und Worker [gemeinsam neu bauen und starten](#gemeinsam-bauen-und-starten). Das Webimage verwendet PHP 8.6 einschließlich `mbstring`, Backend und Worker Python 3.13 mit aktualisierten Python-Paketen. Ein Neustart ohne Neubau genügt nicht. Lokale Konfiguration und Datenpfade erhalten.
+3. Unter **Einstellungen → Aktualisierung** und über `GET /health` die Version 4.9.1 prüfen. Dokumentsuche (auch mit Umlauten), Eingang mit PDF und Foto, OCR/Klassifizierung und PDF-Gesamtexport in der getrennten Testinstanz prüfen.
+4. Eine neue SQL-Sicherung in einer getrennten Installation rücksichern. Neue Sicherungen tragen die Kennung 4.9.1; unterstützte frühere Sicherungen einschließlich 4.9.0 bleiben importierbar.
+
 ## Aktualisierung von 4.8.0 auf 4.9.0
 
 Datenbank, PDFs, JSON-Metadaten und lokale Konfiguration sichern. Beim Umstieg die Anwendungsdienste stoppen und [update_dokumentnotiz.sql](../sql/update_dokumentnotiz.sql) sowie [update_fotoimport.sql](../sql/update_fotoimport.sql) auf der Instanzdatenbank ausführen. Vor dem Neustart sicherstellen, dass der Worker-Benutzer (standardmäßig UID/GID 33:33) in der Inbox Dateien anlegen, umbenennen und löschen darf. Bei abweichenden Inbox-Pfaden die Mounts gemäß [Konfiguration](KONFIGURATION.md) anpassen. Anschließend Web, Backend und Worker gemeinsam neu bauen und starten. Beide Skripte sind wiederholbar. Neuinstallationen erhalten die Spalten über `schema.sql`.
@@ -221,7 +230,7 @@ Ein bloßer Containerneustart übernimmt geänderten Code nicht. Der Webdienst h
 
 ## Nachkontrolle
 
-Browserseite neu laden, interne Backend-/Datenbankverbindung prüfen und die [Funktionsprüfung](ENTWICKLUNG.md#funktionsprüfung-in-einer-getrennten-instanz) durchführen. `GET /health` liefert für diesen Stand `status=ok`, `service=eablage-backend`, `version=4.9.0`. Der manuelle Parameter `Version` wird nicht automatisch aktualisiert.
+Browserseite neu laden, interne Backend-/Datenbankverbindung prüfen und die [Funktionsprüfung](ENTWICKLUNG.md#funktionsprüfung-in-einer-getrennten-instanz) durchführen. `GET /health` liefert für diesen Stand `status=ok`, `service=eablage-backend`, `version=4.9.1`. Der manuelle Parameter `Version` wird nicht automatisch aktualisiert.
 
 Für Wartung PHP- und Backend-Datenbankidentität, Metadaten-Mount und UID/GID kontrollieren. Ein gemischter Web-/Backend-/Workerstand soll nicht zum Schreiben verwendet werden. JSON-Reparaturen werden ausschließlich ausdrücklich gestartet.
 

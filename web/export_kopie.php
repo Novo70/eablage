@@ -15,7 +15,9 @@ function eablage_export_kopieren(string $quelle, string $ziel): bool
     try {
         $info = fstat($eingabe);
         $bytes = @stream_copy_to_stream($eingabe, $ausgabe);
-        if ($info === false || $bytes !== $info['size'] || !feof($eingabe) || !fflush($ausgabe)) return false;
+        if ($info === false || $bytes !== $info['size']) return false;
+        // Beim optimierten Kopieren kann das EOF-Flag erst nach einem weiteren Leseversuch gesetzt werden.
+        if (@fread($eingabe, 1) !== '' || !feof($eingabe) || !fflush($ausgabe)) return false;
         if (!fclose($ausgabe)) return false;
 
         // Beim Ersetzen die bisherigen Zugriffsrechte der Exportdatei übernehmen.
